@@ -1,26 +1,225 @@
+@import url('https://api.fontshare.com/v2/css?f[]=satoshi@300,400,500,600,700,900&display=swap');
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Brand colors */
+  --primary-900: #081C3A;
+  --primary-800: #0B2E66;
+  --primary-700: #124EA8;
+  --primary-600: #1B6EFF;
+  --primary-500: #2F80FF;
+  
+  --cyan-500: #19C2FF;
+  --cyan-400: #42D4FF;
+  --cyan-300: #7BE6FF;
+
+  --success: #22C55E;
+  --warning: #F59E0B;
+  --error: #EF4444;
+  --info: #38BDF8;
+
+  /* Surfaces & Card specific */
+  --background: #050816;
+  --surface: #0C1224;
+  --card: rgba(19, 27, 48, 0.7);
+  --card-border: rgba(255, 255, 255, 0.05);
+  --card-hover: rgba(24, 34, 60, 0.85);
+
+  /* Dynamic theme colors */
+  --theme-white: #FFFFFF;
+  --theme-black: #000000;
+  
+  /* Slate palette (dark mode values) */
+  --slate-50: #f8fafc;
+  --slate-100: #f1f5f9;
+  --slate-200: #e2e8f0;
+  --slate-300: #cbd5e1;
+  --slate-400: #94a3b8;
+  --slate-500: #64748b;
+  --slate-600: #475569;
+  --slate-700: #334155;
+  --slate-800: #1e293b;
+  --slate-900: #0f172a;
+  --slate-950: #020617;
+
+  /* Glow colors for background */
+  --glow-1: rgba(139, 92, 246, 0.06);
+  --glow-2: rgba(25, 194, 255, 0.04);
+
+  --font-sans: 'Inter', var(--font-inter), sans-serif;
+  --font-satoshi: 'Satoshi', sans-serif;
 }
 
-@theme inline {
+:root.light {
+  /* Surfaces & Card overrides */
+  --background: #F5F7FA;
+  --surface: #FFFFFF;
+  --card: rgba(255, 255, 255, 0.85);
+  --card-border: rgba(22, 27, 39, 0.08);
+  --card-hover: rgba(255, 255, 255, 0.95);
+
+  /* Dynamic theme colors */
+  --theme-white: #161B27;
+  --theme-black: #FFFFFF;
+
+  /* Slate palette (light mode values - inverted for readability) */
+  --slate-50: #020617;
+  --slate-100: #0f172a;
+  --slate-200: #1e293b;
+  --slate-300: #334155;
+  --slate-400: #475569;
+  --slate-500: #64748b;
+  --slate-600: #cbd5e1;
+  --slate-700: #e2e8f0;
+  --slate-800: #f1f5f9;
+  --slate-900: #f8fafc;
+  --slate-950: #ffffff;
+
+  /* Glow colors for light mode */
+  --glow-1: rgba(139, 92, 246, 0.03);
+  --glow-2: rgba(25, 194, 255, 0.02);
+}
+
+@theme {
   --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-foreground: var(--theme-white);
+  --color-card: var(--card);
+  --color-border: var(--card-border);
+  --color-accent-primary: var(--primary-500);
+  --color-accent-secondary: var(--cyan-500);
+  --color-accent-danger: var(--error);
+  --color-accent-warning: var(--warning);
+  --color-accent-muted: var(--card-border);
+  --font-sans: var(--font-sans);
+  --font-satoshi: 'Satoshi', sans-serif;
+
+  /* Brand Colors */
+  --color-primary-900: var(--primary-900);
+  --color-primary-800: var(--primary-800);
+  --color-primary-700: var(--primary-700);
+  --color-primary-600: var(--primary-600);
+  --color-primary-500: var(--primary-500);
+  --color-cyan-500: var(--cyan-500);
+  --color-cyan-400: var(--cyan-400);
+  --color-cyan-300: var(--cyan-300);
+
+  /* Override white and black */
+  --color-white: var(--theme-white);
+  --color-black: var(--theme-black);
+
+  /* Override slate colors */
+  --color-slate-50: var(--slate-50);
+  --color-slate-100: var(--slate-100);
+  --color-slate-200: var(--slate-200);
+  --color-slate-300: var(--slate-300);
+  --color-slate-400: var(--slate-400);
+  --color-slate-500: var(--slate-500);
+  --color-slate-600: var(--slate-600);
+  --color-slate-700: var(--slate-700);
+  --color-slate-800: var(--slate-800);
+  --color-slate-900: var(--slate-900);
+  --color-slate-950: var(--slate-950);
+
+  /* Map violet to new primary/cyan/indigo colors */
+  --color-violet-300: var(--cyan-300);
+  --color-violet-400: var(--cyan-500);
+  --color-violet-50: var(--primary-900);
+  --color-violet-500: var(--primary-500);
+  --color-violet-600: var(--primary-600);
+  --color-violet-700: var(--primary-700);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+@utility bg-brand-gradient {
+  background-image: var(--brand-gradient);
+}
+@utility bg-cta-gradient {
+  background-image: var(--cta-gradient);
+}
+@utility bg-glow-gradient {
+  background-image: var(--glow-gradient);
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-satoshi);
 }
 
 body {
+  background-color: var(--background);
+  color: var(--theme-white);
+  font-family: var(--font-sans);
+  min-height: 100vh;
+  overflow-x: hidden;
+  position: relative;
+}
+
+/* Background Gradients */
+body::before {
+  content: "";
+  position: absolute;
+  top: -10%;
+  right: 15%;
+  width: 700px;
+  height: 700px;
+  background: radial-gradient(circle, var(--glow-1) 0%, transparent 70%);
+  z-index: -1;
+  pointer-events: none;
+}
+
+body::after {
+  content: "";
+  position: absolute;
+  bottom: -10%;
+  left: 5%;
+  width: 700px;
+  height: 700px;
+  background: radial-gradient(circle, var(--glow-2) 0%, transparent 70%);
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
   background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+/* Premium Glassmorphism UI */
+.glass-panel {
+  background: rgba(17, 12, 36, 0.5);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 1rem;
+}
+
+.glass-panel-hover {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.glass-panel-hover:hover {
+  background: rgba(17, 12, 36, 0.7);
+  border-color: rgba(139, 92, 246, 0.2);
+  box-shadow: 0 10px 30px -10px rgba(139, 92, 246, 0.1);
+  transform: translateY(-2px);
+}
+
+.glass-button {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  transition: all 0.2s ease-in-out;
+}
+
+.glass-button:hover {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.12);
 }
