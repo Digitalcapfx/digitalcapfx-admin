@@ -152,13 +152,13 @@ body {
   background-color: var(--background);
   color: var(--theme-white);
   font-family: var(--font-sans);
-  min-height: 100vh;
-  overflow-x: hidden;
+  height: 100vh;
+  overflow: hidden;
   position: relative;
 }
 
 /* Background Gradients */
-body::before {
+/* body::before {
   content: "";
   position: absolute;
   top: -10%;
@@ -180,7 +180,7 @@ body::after {
   background: radial-gradient(circle, var(--glow-2) 0%, transparent 70%);
   z-index: -1;
   pointer-events: none;
-}
+} */
 
 /* Custom Scrollbars */
 ::-webkit-scrollbar {

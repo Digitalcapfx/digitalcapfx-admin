@@ -20,12 +20,17 @@ interface AdminStore {
   ledgerHealthy: boolean;
   auditLogs: AuditLog[];
   filterCurrency: string;
+  isLoggedIn: boolean;
+  staffProfile: { email?: string; phone?: string; role?: string } | null;
   
   // Actions
   setLiquidity: (pools: LiquidityPool[]) => void;
   setLedgerHealthy: (healthy: boolean) => void;
   addAuditLog: (log: AuditLog) => void;
   setFilterCurrency: (currency: string) => void;
+  setIsLoggedIn: (loggedIn: boolean) => void;
+  setStaffProfile: (profile: any) => void;
+  logout: () => void;
 }
 
 export const useAdminStore = create<AdminStore>((set) => ({
@@ -37,7 +42,7 @@ export const useAdminStore = create<AdminStore>((set) => ({
     { currency: 'USDT', amount: 150000, reserved: 30000 },
     { currency: 'USDC', amount: 95000, reserved: 10000 },
   ],
-  ledgerHealthy: true, // Verification indicator checking debits == credits
+  ledgerHealthy: true,
   auditLogs: [
     {
       id: 'tx_98124',
@@ -65,9 +70,14 @@ export const useAdminStore = create<AdminStore>((set) => ({
     },
   ],
   filterCurrency: 'ALL',
+  isLoggedIn: false,
+  staffProfile: null,
 
   setLiquidity: (pools) => set({ liquidity: pools }),
   setLedgerHealthy: (healthy) => set({ ledgerHealthy: healthy }),
   addAuditLog: (log) => set((state) => ({ auditLogs: [log, ...state.auditLogs] })),
   setFilterCurrency: (currency) => set({ filterCurrency: currency }),
+  setIsLoggedIn: (loggedIn) => set({ isLoggedIn: loggedIn }),
+  setStaffProfile: (profile) => set({ staffProfile: profile }),
+  logout: () => set({ isLoggedIn: false, staffProfile: null }),
 }));
