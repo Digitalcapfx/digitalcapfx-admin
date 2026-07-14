@@ -4,16 +4,46 @@ import React, { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAdminStore } from '@/store/useAdminStore';
 import LoginPage from '@/components/pages/auth/login/LoginPage';
+import { useQuery } from '@tanstack/react-query';
+import { adminService } from '@/services/admin.service';
+import { Loader2 } from 'lucide-react';
 
 export default function LoginPageContainer() {
   const router = useRouter();
-  const { isLoggedIn } = useAdminStore();
+  const { isLoggedIn, setIsLoggedIn, logout } = useAdminStore();
+
+  const authCheckQuery = useQuery({
+    queryKey: ['authCheck'],
+    queryFn: async () => {
+      try {
+        const data = await adminService.getStats();
+        if (data?.success) {
+          setIsLoggedIn(true);
+          return true;
+        }
+      } catch (e) {
+        logout();
+      }
+      return false;
+    },
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
 
   useEffect(() => {
-    if (isLoggedIn) {
+    if (isLoggedIn && !authCheckQuery.isLoading) {
       router.replace('/');
     }
-  }, [isLoggedIn, router]);
+  }, [isLoggedIn, authCheckQuery.isLoading, router]);
+
+  if (authCheckQuery.isLoading) {
+    return (
+      <div className="min-h-screen bg-[#050816] flex flex-col items-center justify-center space-y-4">
+        <Loader2 className="h-8 w-8 text-primary-500 animate-spin" />
+        <p className="text-slate-400 text-xs font-mono">Verifying secure console session...</p>
+      </div>
+    );
+  }
 
   return <LoginPage />;
 }

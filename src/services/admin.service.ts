@@ -6,9 +6,9 @@ export interface StaffInviteRequest {
 }
 
 export interface LimitsPayload {
-  dailyWithdrawalLimit: number;
-  maxTransactionSize: number;
-  maxBalance: number;
+  dailyWithdrawalUsd: number;
+  perTransactionUsd: number;
+  maxHoldingBalanceUsd: number;
 }
 
 export interface UserLimitsOverridePayload {

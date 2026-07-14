@@ -3,10 +3,13 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { adminService } from '@/services/admin.service';
+import { useAdminStore } from '@/store/useAdminStore';
 import { Users, CheckCircle, AlertCircle, UserCheck, Database, FileDown, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 export default function OverviewTab() {
+  const { liquidity: fallbackLiquidity } = useAdminStore();
+
   const statsQuery = useQuery({
     queryKey: ['adminStats'],
     queryFn: () => adminService.getStats(),
@@ -31,7 +34,9 @@ export default function OverviewTab() {
     );
   }
 
-  const stats = statsQuery.data?.data || {};
+  const responseData = statsQuery.data?.data || {};
+  const statsData = responseData.stats || {};
+  const liquidityPools = responseData.liquidityPools || fallbackLiquidity;
 
   return (
     <div className="space-y-6">
@@ -39,22 +44,30 @@ export default function OverviewTab() {
       <div className="grid grid-cols-1 md:grid-cols-4 gap-5">
         <div className="bg-[#0C1224] border border-white/5 rounded-2xl p-5 shadow-lg relative overflow-hidden">
           <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block mb-1">Total Users</span>
-          <span className="text-2xl font-black text-white font-mono">{stats.totalUsers !== undefined ? stats.totalUsers : '0'}</span>
+          <span className="text-2xl font-black text-white font-mono">
+            {statsData.totalUsers !== undefined ? statsData.totalUsers : '0'}
+          </span>
           <Users className="absolute right-5 bottom-5 h-8 w-8 text-primary-500/10" />
         </div>
         <div className="bg-[#0C1224] border border-white/5 rounded-2xl p-5 shadow-lg relative overflow-hidden">
           <span className="text-[10px] font-bold text-slate-550 uppercase tracking-widest block mb-1">Active Accounts</span>
-          <span className="text-2xl font-black text-emerald-400 font-mono">{stats.activeUsers !== undefined ? stats.activeUsers : '0'}</span>
+          <span className="text-2xl font-black text-emerald-400 font-mono">
+            {statsData.activeUsers !== undefined ? statsData.activeUsers : '0'}
+          </span>
           <CheckCircle className="absolute right-5 bottom-5 h-8 w-8 text-emerald-500/10" />
         </div>
         <div className="bg-[#0C1224] border border-white/5 rounded-2xl p-5 shadow-lg relative overflow-hidden">
           <span className="text-[10px] font-bold text-slate-550 uppercase tracking-widest block mb-1">Pending KYC Reviews</span>
-          <span className="text-2xl font-black text-amber-400 font-mono">{stats.pendingKycUsers !== undefined ? stats.pendingKycUsers : '0'}</span>
+          <span className="text-2xl font-black text-amber-400 font-mono">
+            {statsData.pendingKyc !== undefined ? statsData.pendingKyc : '0'}
+          </span>
           <AlertCircle className="absolute right-5 bottom-5 h-8 w-8 text-amber-500/10" />
         </div>
         <div className="bg-[#0C1224] border border-white/5 rounded-2xl p-5 shadow-lg relative overflow-hidden">
           <span className="text-[10px] font-bold text-slate-555 uppercase tracking-widest block mb-1">Active Staff Console</span>
-          <span className="text-2xl font-black text-primary-400 font-mono">{stats.activeStaffCount !== undefined ? stats.activeStaffCount : '0'}</span>
+          <span className="text-2xl font-black text-primary-400 font-mono">
+            {statsData.activeStaff !== undefined ? statsData.activeStaff : '0'}
+          </span>
           <UserCheck className="absolute right-5 bottom-5 h-8 w-8 text-primary-500/10" />
         </div>
       </div>
@@ -67,8 +80,8 @@ export default function OverviewTab() {
             <p className="text-xs text-slate-400">Current hot wallets and stablecoin vaults reserves</p>
           </div>
           <div className="space-y-3">
-            {stats.liquidityPools ? (
-              stats.liquidityPools.map((pool: any) => (
+            {liquidityPools && liquidityPools.length > 0 ? (
+              liquidityPools.map((pool: any) => (
                 <div key={pool.currency} className="p-3 bg-white/5 rounded-xl border border-white/5 flex items-center justify-between">
                   <div>
                     <span className="text-xs font-bold text-white uppercase block">{pool.currency}</span>

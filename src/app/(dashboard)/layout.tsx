@@ -19,7 +19,7 @@ import {
   Menu
 } from 'lucide-react';
 import { adminService } from '@/services/admin.service';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { cn } from '@/lib/utils';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -28,12 +28,31 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const queryClient = useQueryClient();
   const { isLoggedIn, setIsLoggedIn, logout } = useAdminStore();
 
+  // Validate session on browser reload / initial load
+  const authCheckQuery = useQuery({
+    queryKey: ['authCheck'],
+    queryFn: async () => {
+      try {
+        const data = await adminService.getStats();
+        if (data?.success) {
+          setIsLoggedIn(true);
+          return true;
+        }
+      } catch (e) {
+        logout();
+      }
+      return false;
+    },
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+
   // Guard routing check
   useEffect(() => {
-    if (!isLoggedIn) {
+    if (!authCheckQuery.isLoading && !isLoggedIn) {
       router.replace('/login');
     }
-  }, [isLoggedIn, router]);
+  }, [isLoggedIn, authCheckQuery.isLoading, router]);
 
   const handleLogout = () => {
     adminService.logout().finally(() => {
@@ -53,6 +72,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     { href: '/rates', label: 'Withdrawal Rates', icon: Percent },
     { href: '/audit', label: 'Compliance Audit', icon: History },
   ];
+
+  if (authCheckQuery.isLoading) {
+    return (
+      <div className="min-h-screen bg-[#050816] flex flex-col items-center justify-center space-y-4">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500"></div>
+        <p className="text-slate-400 text-xs font-mono">Authenticating secure console session...</p>
+      </div>
+    );
+  }
 
   if (!isLoggedIn) {
     return (

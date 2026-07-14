@@ -63,38 +63,45 @@ export default function AuditTab() {
       <div className="bg-[#0C1224] border border-white/5 rounded-3xl overflow-hidden shadow-xl">
         {auditLogsQuery.isLoading ? (
           <div className="py-24 text-center text-slate-500 animate-pulse text-xs">Loading audit registers...</div>
-        ) : !auditLogsQuery.data?.success || !Array.isArray(auditLogsQuery.data.data) || auditLogsQuery.data.data.length === 0 ? (
-          <div className="py-24 text-center text-slate-500 text-xs">No audit logs matching keyword filters.</div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr className="border-b border-white/5 bg-white/[0.01] text-slate-450 uppercase font-bold text-[9px] tracking-wider select-none">
-                  <th className="px-6 py-4">Time</th>
-                  <th className="px-6 py-4">Actor</th>
-                  <th className="px-6 py-4">Action</th>
-                  <th className="px-6 py-4">Description Details</th>
-                  <th className="px-6 py-4">Node status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/[0.03]">
-                {auditLogsQuery.data.data.map((log: any) => (
-                  <tr key={log.id} className="hover:bg-white/[0.01] transition-colors">
-                    <td className="px-6 py-4 font-mono text-slate-400 whitespace-nowrap">{new Date(log.timestamp || log.createdAt).toLocaleString()}</td>
-                    <td className="px-6 py-4 font-bold text-primary-400">{log.actor}</td>
-                    <td className="px-6 py-4 font-semibold text-white capitalize">{log.action?.replace(/_/g, ' ')}</td>
-                    <td className="px-6 py-4 text-slate-350 max-w-sm break-words">{log.details}</td>
-                    <td className="px-6 py-4">
-                      <Badge variant={log.status === 'CRITICAL' ? 'rejected' : log.status === 'WARNING' ? 'processing' : 'verified'}>
-                        {log.status || 'SUCCESS'}
-                      </Badge>
-                    </td>
+        ) : (() => {
+          const auditResponse = auditLogsQuery.data?.data || {};
+          const auditLogsList = auditResponse.logs || [];
+          
+          if (!auditLogsQuery.data?.success || !Array.isArray(auditLogsList) || auditLogsList.length === 0) {
+            return <div className="py-24 text-center text-slate-500 text-xs">No audit logs matching keyword filters.</div>;
+          }
+
+          return (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="border-b border-white/5 bg-white/[0.01] text-slate-450 uppercase font-bold text-[9px] tracking-wider select-none">
+                    <th className="px-6 py-4">Time</th>
+                    <th className="px-6 py-4">Actor</th>
+                    <th className="px-6 py-4">Action</th>
+                    <th className="px-6 py-4">Description Details</th>
+                    <th className="px-6 py-4">Node status</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+                </thead>
+                <tbody className="divide-y divide-white/[0.03]">
+                  {auditLogsList.map((log: any) => (
+                    <tr key={log.id} className="hover:bg-white/[0.01] transition-colors">
+                      <td className="px-6 py-4 font-mono text-slate-400 whitespace-nowrap">{new Date(log.timestamp || log.createdAt).toLocaleString()}</td>
+                      <td className="px-6 py-4 font-bold text-primary-400">{log.actor}</td>
+                      <td className="px-6 py-4 font-semibold text-white capitalize">{log.action?.replace(/_/g, ' ')}</td>
+                      <td className="px-6 py-4 text-slate-350 max-w-sm break-words">{log.details}</td>
+                      <td className="px-6 py-4">
+                        <Badge variant={log.status === 'CRITICAL' ? 'rejected' : log.status === 'WARNING' ? 'processing' : 'verified'}>
+                          {log.status || 'SUCCESS'}
+                        </Badge>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          );
+        })()}
       </div>
 
       {/* Pagination */}

@@ -41,7 +41,8 @@ export default function LimitsTab() {
     );
   }
 
-  const limitsData = limitsQuery.data?.success && limitsQuery.data.data ? limitsQuery.data.data : {};
+  const limitsResponse = limitsQuery.data?.data || {};
+  const tiersList = limitsResponse.tiers || [];
 
   return (
     <div className="space-y-6">
@@ -51,7 +52,8 @@ export default function LimitsTab() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {Object.entries(limitsData).map(([tier, limitDetails]: [string, any]) => {
+        {tiersList.map((limitDetails: any) => {
+          const tier = limitDetails.tier;
           const isEditing = editingTier === tier;
           return (
             <div key={tier} className="bg-[#0C1224] border border-white/5 rounded-3xl p-6 shadow-xl space-y-4">
@@ -61,9 +63,9 @@ export default function LimitsTab() {
                   <button 
                     onClick={() => {
                       setEditingTier(tier);
-                      setLimitDailyWithdrawal(String(limitDetails.dailyWithdrawalLimit || 0));
-                      setLimitMaxTx(String(limitDetails.maxTransactionSize || 0));
-                      setLimitMaxBalance(String(limitDetails.maxBalance || 0));
+                      setLimitDailyWithdrawal(String(limitDetails.dailyWithdrawalUsd || 0));
+                      setLimitMaxTx(String(limitDetails.perTransactionUsd || 0));
+                      setLimitMaxBalance(String(limitDetails.maxHoldingBalanceUsd || 0));
                     }}
                     className="text-[10px] font-bold text-primary-400 hover:text-primary-350 hover:underline cursor-pointer"
                   >
@@ -107,9 +109,9 @@ export default function LimitsTab() {
                       onClick={() => updateLimitsMutation.mutate({
                         tier,
                         limits: {
-                          dailyWithdrawalLimit: Number(limitDailyWithdrawal),
-                          maxTransactionSize: Number(limitMaxTx),
-                          maxBalance: Number(limitMaxBalance),
+                          dailyWithdrawalUsd: Number(limitDailyWithdrawal),
+                          perTransactionUsd: Number(limitMaxTx),
+                          maxHoldingBalanceUsd: Number(limitMaxBalance),
                         }
                       })}
                     >
@@ -121,15 +123,15 @@ export default function LimitsTab() {
                 <div className="space-y-3.5 text-xs">
                   <div className="flex justify-between items-center py-2 border-b border-white/[0.02]">
                     <span className="text-slate-450">Daily Withdrawal Cap</span>
-                    <span className="font-mono font-bold text-white">${Number(limitDetails.dailyWithdrawalLimit || 0).toLocaleString()}</span>
+                    <span className="font-mono font-bold text-white">${Number(limitDetails.dailyWithdrawalUsd || 0).toLocaleString()}</span>
                   </div>
                   <div className="flex justify-between items-center py-2 border-b border-white/[0.02]">
                     <span className="text-slate-450">Single Transaction size Max</span>
-                    <span className="font-mono font-bold text-white">${Number(limitDetails.maxTransactionSize || 0).toLocaleString()}</span>
+                    <span className="font-mono font-bold text-white">${Number(limitDetails.perTransactionUsd || 0).toLocaleString()}</span>
                   </div>
                   <div className="flex justify-between items-center py-2">
                     <span className="text-slate-450">Account Balance Cap</span>
-                    <span className="font-mono font-bold text-white">${Number(limitDetails.maxBalance || 0).toLocaleString()}</span>
+                    <span className="font-mono font-bold text-white">${Number(limitDetails.maxHoldingBalanceUsd || 0).toLocaleString()}</span>
                   </div>
                 </div>
               )}

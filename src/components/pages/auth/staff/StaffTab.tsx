@@ -274,78 +274,85 @@ export default function StaffTab() {
       {/* Staff list */}
       {staffQuery.isLoading ? (
         <div className="py-24 text-center text-slate-500 animate-pulse text-xs">Loading operational staff...</div>
-      ) : !staffQuery.data?.success || !Array.isArray(staffQuery.data.data) ? (
-        <div className="py-24 text-center text-slate-500 text-xs">Failed to load staff records.</div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {staffQuery.data.data.map((staff: any) => (
-            <div key={staff.id} className="bg-[#0C1224] border border-white/5 rounded-2xl p-5 shadow-lg space-y-4">
-              <div className="flex justify-between items-start">
-                <div>
-                  <h4 className="font-bold text-xs text-white">{staff.email}</h4>
-                  <span className="text-[9px] text-slate-500 font-mono tracking-wider block mt-0.5 font-bold uppercase">Role: {staff.role}</span>
-                </div>
-                <Badge variant={staff.status === 'active' ? 'active' : 'inactive'}>
-                  {staff.status}
-                </Badge>
-              </div>
+      ) : (() => {
+        const staffResponse = staffQuery.data?.data || {};
+        const staffList = staffResponse.staff || [];
 
-              {staff.customPermissions && staff.customPermissions.length > 0 && (
-                <div className="text-[10px] space-y-1">
-                  <span className="text-slate-500 uppercase block tracking-wide font-bold">Override Permissions:</span>
-                  <div className="flex flex-wrap gap-1">
-                    {staff.customPermissions.map((perm: string) => (
-                      <span key={perm} className="bg-primary-500/10 border border-primary-500/20 text-primary-400 px-2 py-0.5 rounded text-[8px] font-mono">
-                        {perm}
-                      </span>
-                    ))}
+        if (!staffQuery.data?.success || !Array.isArray(staffList) || staffList.length === 0) {
+          return <div className="py-24 text-center text-slate-550 text-xs">No staff records found.</div>;
+        }
+
+        return (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {staffList.map((staff: any) => (
+              <div key={staff.id} className="bg-[#0C1224] border border-white/5 rounded-2xl p-5 shadow-lg space-y-4">
+                <div className="flex justify-between items-start">
+                  <div>
+                    <h4 className="font-bold text-xs text-white">{staff.email}</h4>
+                    <span className="text-[9px] text-slate-550 font-mono tracking-wider block mt-0.5 font-bold uppercase">Role: {staff.role}</span>
+                  </div>
+                  <Badge variant={staff.isActive ? 'active' : 'inactive'}>
+                    {staff.isActive ? 'Active' : 'Suspended'}
+                  </Badge>
+                </div>
+
+                {staff.customPermissions && staff.customPermissions.length > 0 && (
+                  <div className="text-[10px] space-y-1">
+                    <span className="text-slate-500 uppercase block tracking-wide font-bold">Override Permissions:</span>
+                    <div className="flex flex-wrap gap-1">
+                      {staff.customPermissions.map((perm: string) => (
+                        <span key={perm} className="bg-primary-500/10 border border-primary-500/20 text-primary-400 px-2 py-0.5 rounded text-[8px] font-mono">
+                          {perm}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex items-center justify-between border-t border-white/5 pt-3.5 text-[10px]">
+                  <span className="font-mono text-slate-500">Joined {new Date(staff.createdAt).toLocaleDateString()}</span>
+                  
+                  <div className="flex items-center space-x-3.5">
+                    <button
+                      onClick={() => setEditingStaffId(staff.id)}
+                      className="flex items-center space-x-1 font-bold text-primary-400 hover:text-primary-350 hover:underline cursor-pointer"
+                    >
+                      <Edit className="h-3 w-3" />
+                      <span>Edit RBAC</span>
+                    </button>
+
+                    {staff.isActive ? (
+                      <button
+                        onClick={() => {
+                          if (confirm(`Suspend staff access for ${staff.email}?`)) {
+                            disableStaffMutation.mutate(staff.id);
+                          }
+                        }}
+                        className="flex items-center space-x-1 font-bold text-red-400 hover:text-red-350 hover:underline cursor-pointer"
+                      >
+                        <UserX className="h-3 w-3" />
+                        <span>Suspend</span>
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => {
+                          if (confirm(`Reactivate staff access for ${staff.email}?`)) {
+                            enableStaffMutation.mutate(staff.id);
+                          }
+                        }}
+                        className="flex items-center space-x-1 font-bold text-emerald-400 hover:text-emerald-350 hover:underline cursor-pointer"
+                      >
+                        <UserCheck className="h-3 w-3" />
+                        <span>Reactivate</span>
+                      </button>
+                    )}
                   </div>
                 </div>
-              )}
-
-              <div className="flex items-center justify-between border-t border-white/5 pt-3.5 text-[10px]">
-                <span className="font-mono text-slate-500">Joined {new Date(staff.createdAt).toLocaleDateString()}</span>
-                
-                <div className="flex items-center space-x-3.5">
-                  <button
-                    onClick={() => setEditingStaffId(staff.id)}
-                    className="flex items-center space-x-1 font-bold text-primary-400 hover:text-primary-350 hover:underline cursor-pointer"
-                  >
-                    <Edit className="h-3 w-3" />
-                    <span>Edit RBAC</span>
-                  </button>
-
-                  {staff.status === 'active' ? (
-                    <button
-                      onClick={() => {
-                        if (confirm(`Suspend staff access for ${staff.email}?`)) {
-                          disableStaffMutation.mutate(staff.id);
-                        }
-                      }}
-                      className="flex items-center space-x-1 font-bold text-red-400 hover:text-red-350 hover:underline cursor-pointer"
-                    >
-                      <UserX className="h-3 w-3" />
-                      <span>Suspend</span>
-                    </button>
-                  ) : (
-                    <button
-                      onClick={() => {
-                        if (confirm(`Reactivate staff access for ${staff.email}?`)) {
-                          enableStaffMutation.mutate(staff.id);
-                        }
-                      }}
-                      className="flex items-center space-x-1 font-bold text-emerald-400 hover:text-emerald-350 hover:underline cursor-pointer"
-                    >
-                      <UserCheck className="h-3 w-3" />
-                      <span>Reactivate</span>
-                    </button>
-                  )}
-                </div>
               </div>
-            </div>
-          ))}
-        </div>
-      )}
+            ))}
+          </div>
+        );
+      })()}
 
       {/* EDIT STAFF MODAL */}
       {editingStaffId && (
