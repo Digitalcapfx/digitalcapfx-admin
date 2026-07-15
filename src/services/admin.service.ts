@@ -122,7 +122,7 @@ export class AdminService {
   }
 
   async updateLimits(tier: string, payload: LimitsPayload) {
-    const res = await api.post(`/admin/limits/${tier}`, payload);
+    const res = await api.patch(`/admin/limits/${tier}`, payload);
     return res.data;
   }
 
