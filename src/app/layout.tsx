@@ -10,7 +10,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "NOE-BANK | Back-Office Operations Console",
+  title: "DigitalCapFx | Back-Office Operations Console",
   description: "Operations console dashboard for internal administrators. Features transaction auditing, BCEAO/COBAC compliance reporting, and liquidity checks.",
 };
 

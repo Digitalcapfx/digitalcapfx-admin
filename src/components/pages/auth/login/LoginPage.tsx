@@ -1,11 +1,12 @@
 'use client';
 
 import React, { useState } from 'react';
+import Image from 'next/image';
 import { useAdminStore } from '@/store/useAdminStore';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import PhoneInput from '@/components/ui/PhoneInput';
-import { Database, AlertCircle } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminService } from '@/services/admin.service';
 
@@ -54,12 +55,18 @@ export default function LoginPage() {
       <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] bg-cyan-500/5 rounded-full blur-[100px] pointer-events-none"></div>
 
       <div className="w-full max-w-md bg-[#0C1224] border border-white/5 rounded-3xl p-8 shadow-2xl space-y-6 relative z-10">
-        <div className="text-center space-y-2">
-          <div className="inline-flex bg-primary-500/10 p-3 rounded-2xl border border-primary-500/20 mb-2">
-            <Database className="h-8 w-8 text-primary-400" />
-          </div>
-          <h1 className="text-2xl font-black tracking-tight text-white">NOE<span className="text-primary-500">-ADMIN</span></h1>
-          <p className="text-xs text-slate-400 font-sans">Operations & Compliance Portal</p>
+        <div className="text-center space-y-3 flex flex-col items-center">
+          <Image
+            src="/DFXLogo.svg"
+            alt="DigitalCap FX Logo"
+            width={160}
+            height={36}
+            priority
+            className="h-9 w-auto object-contain cursor-default"
+          />
+          <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block font-sans">
+            Operations & Compliance Portal
+          </p>
         </div>
 
         <form onSubmit={handleLoginSubmit} className="space-y-4">

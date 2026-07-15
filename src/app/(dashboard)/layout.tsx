@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect } from 'react';
+import Image from 'next/image';
 import { useRouter, usePathname } from 'next/navigation';
 import { useAdminStore } from '@/store/useAdminStore';
 import Link from 'next/link';
@@ -99,14 +100,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       {/* SIDEBAR PANEL */}
       <aside className="w-[260px] h-screen bg-[#0C1224] border-r border-white/5 flex flex-col shrink-0 relative z-30">
         {/* Branding header */}
-        <div className="p-6 border-b border-white/5 flex items-center space-x-3">
-          <div className="bg-primary-500/20 p-2.5 rounded-xl border border-primary-500/30">
-            <Database className="h-5.5 w-5.5 text-primary-400" />
-          </div>
-          <div>
-            <h1 className="font-bold text-base tracking-tight text-white leading-tight">NOE<span className="text-primary-500">-ADMIN</span></h1>
-            <span className="text-[9px] text-slate-500 uppercase tracking-widest block font-bold mt-0.5">Console Node</span>
-          </div>
+        <div className="p-6 border-b border-white/5 flex flex-col items-start space-y-1.5">
+          <Image
+            src="/DFXLogo.svg"
+            alt="DigitalCap FX Logo"
+            width={125}
+            height={28}
+            className="h-6 w-auto object-contain"
+          />
+          <span className="text-[9px] text-slate-500 uppercase tracking-widest block font-bold">Console Node</span>
         </div>
 
         {/* Navigation list */}

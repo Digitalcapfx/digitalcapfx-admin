@@ -212,7 +212,7 @@ export default function StaffTab() {
               <div className="md:col-span-2">
                 <Input 
                   label="Staff Email Address" 
-                  placeholder="Enter invitee email (e.g. employee@noe.bank)" 
+                  placeholder="Enter invitee email (e.g. employee@digitalcapfx.com)" 
                   value={inviteEmail}
                   onChange={(e) => setInviteEmail(e.target.value)}
                   required
