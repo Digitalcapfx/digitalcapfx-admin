@@ -3,12 +3,12 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { adminService } from '@/services/admin.service';
-import { useAdminStore } from '@/store/useAdminStore';
-import { Users, CheckCircle, AlertCircle, UserCheck, Database, FileDown, Loader2 } from 'lucide-react';
+
+import { Users, CheckCircle, AlertCircle, UserCheck, Database, FileDown, Loader2, XCircle, TrendingUp, DollarSign, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 
 export default function OverviewTab() {
-  const { liquidity: fallbackLiquidity } = useAdminStore();
+  // Removed dummy fallbackLiquidity; we'll use empty array when no liquidity data.
 
   const statsQuery = useQuery({
     queryKey: ['adminStats'],
@@ -36,7 +36,7 @@ export default function OverviewTab() {
 
   const responseData = statsQuery.data?.data || {};
   const statsData = responseData.stats || {};
-  const liquidityPools = responseData.liquidityPools || fallbackLiquidity;
+  const liquidityPools = responseData.liquidityPools || [];
 
   return (
     <div className="space-y-6">
@@ -70,6 +70,60 @@ export default function OverviewTab() {
           </span>
           <UserCheck className="absolute right-5 bottom-5 h-8 w-8 text-primary-500/10" />
         </div>
+        {statsData.disabledUsers !== undefined && (
+          <div className="bg-[#0C1224] border border-white/5 rounded-2xl p-5 shadow-lg relative overflow-hidden">
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block mb-1">Disabled Users</span>
+            <span className="text-2xl font-black text-red-400 font-mono">
+              {statsData.disabledUsers}
+            </span>
+            <XCircle className="absolute right-5 bottom-5 h-8 w-8 text-red-500/10" />
+          </div>
+        )}
+        {statsData.approvedKyc !== undefined && (
+          <div className="bg-[#0C1224] border border-white/5 rounded-2xl p-5 shadow-lg relative overflow-hidden">
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block mb-1">Approved KYC</span>
+            <span className="text-2xl font-black text-green-400 font-mono">
+              {statsData.approvedKyc}
+            </span>
+            <CheckCircle className="absolute right-5 bottom-5 h-8 w-8 text-green-500/10" />
+          </div>
+        )}
+        {statsData.txCount30d !== undefined && (
+          <div className="bg-[#0C1224] border border-white/5 rounded-2xl p-5 shadow-lg relative overflow-hidden">
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block mb-1">Tx Count (30d)</span>
+            <span className="text-2xl font-black text-purple-400 font-mono">
+              {statsData.txCount30d}
+            </span>
+            <TrendingUp className="absolute right-5 bottom-5 h-8 w-8 text-purple-500/10" />
+          </div>
+        )}
+        {statsData.txVolume30d !== undefined && (
+          <div className="bg-[#0C1224] border border-white/5 rounded-2xl p-5 shadow-lg relative overflow-hidden">
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block mb-1">Tx Volume (30d)</span>
+            <span className="text-2xl font-black text-purple-400 font-mono">
+              {statsData.txVolume30d}
+            </span>
+            <DollarSign className="absolute right-5 bottom-5 h-8 w-8 text-purple-500/10" />
+          </div>
+        )}
+        {statsData.newUsers7d !== undefined && (
+          <div className="bg-[#0C1224] border border-white/5 rounded-2xl p-5 shadow-lg relative overflow-hidden">
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block mb-1">New Users (7d)</span>
+            <span className="text-2xl font-black text-blue-400 font-mono">
+              {statsData.newUsers7d}
+            </span>
+            <UserPlus className="absolute right-5 bottom-5 h-8 w-8 text-blue-500/10" />
+          </div>
+        )}
+        {statsData.newUsers30d !== undefined && (
+          <div className="bg-[#0C1224] border border-white/5 rounded-2xl p-5 shadow-lg relative overflow-hidden">
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block mb-1">New Users (30d)</span>
+            <span className="text-2xl font-black text-blue-400 font-mono">
+              {statsData.newUsers30d}
+            </span>
+            <UserPlus className="absolute right-5 bottom-5 h-8 w-8 text-blue-500/10" />
+          </div>
+        )}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -108,7 +162,7 @@ export default function OverviewTab() {
                 <span className="text-xs font-bold text-white block">BCEAO Auditing Registry</span>
                 <span className="text-[10px] text-slate-400">Generates encrypted WAEMU regional compliance reports.</span>
               </div>
-              <button 
+              <button
                 onClick={() => handleExport('BCEAO')}
                 disabled={!!exporting}
                 className="p-2.5 bg-primary-500/10 hover:bg-primary-500/25 border border-primary-500/35 text-primary-400 rounded-xl transition cursor-pointer"
@@ -122,7 +176,7 @@ export default function OverviewTab() {
                 <span className="text-xs font-bold text-white block">COBAC Auditing Registry</span>
                 <span className="text-[10px] text-slate-400">Generates CEMAC zone compliance sheets.</span>
               </div>
-              <button 
+              <button
                 onClick={() => handleExport('COBAC')}
                 disabled={!!exporting}
                 className="p-2.5 bg-primary-500/10 hover:bg-primary-500/25 border border-primary-500/35 text-primary-400 rounded-xl transition cursor-pointer"
