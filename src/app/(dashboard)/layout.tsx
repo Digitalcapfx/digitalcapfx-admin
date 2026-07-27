@@ -70,7 +70,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     { href: '/users', label: 'Users Directory', icon: Users },
     { href: '/limits', label: 'Limits Config', icon: Sliders },
     { href: '/staff', label: 'Staff Controls', icon: UsersRound },
-    { href: '/rates', label: 'Withdrawal Rates', icon: Percent },
+    { href: '/rates', label: 'Rates Manager', icon: Percent },
     { href: '/audit', label: 'Compliance Audit', icon: History },
   ];
 

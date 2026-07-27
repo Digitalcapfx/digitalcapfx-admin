@@ -34,6 +34,20 @@ export interface WithdrawalRatePayload {
   flatFee: number;
 }
 
+export interface CurrencyRatePayload {
+  buy_rate: number;
+  sell_rate: number;
+  standard_rate: number;
+}
+
+export interface CurrencyRateResponse {
+  currency: string;
+  buy_rate: number;
+  sell_rate: number;
+  standard_rate: number;
+  updated_at: string;
+}
+
 export class AdminService {
   async getStats() {
     const res = await api.get('/admin/dashboard');
@@ -180,6 +194,17 @@ export class AdminService {
 
   async setWithdrawalRate(payload: WithdrawalRatePayload) {
     const res = await api.post('/admin/withdrawal-rates', payload);
+    return res.data;
+  }
+
+  // --- CURRENCY RATES MODULE ---
+  async getCurrencyRates() {
+    const res = await api.get('/admin/currency-rates');
+    return res.data;
+  }
+
+  async setCurrencyRate(currency: string, payload: CurrencyRatePayload) {
+    const res = await api.put(`/admin/currency-rates/${currency}`, payload);
     return res.data;
   }
 
