@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { useRouter, usePathname } from 'next/navigation';
 import { useAdminStore } from '@/store/useAdminStore';
 import Link from 'next/link';
-import { 
+import {
   Database,
   Sun,
   Moon,
@@ -122,8 +122,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 href={item.href}
                 className={cn(
                   "flex items-center space-x-3 px-4 py-3 text-xs font-bold rounded-xl transition duration-250 select-none group",
-                  isActive 
-                    ? "bg-primary-500 text-white shadow-lg shadow-primary-500/10" 
+                  isActive
+                    ? "bg-primary-500 text-white shadow-lg shadow-primary-500/10"
                     : "text-slate-400 hover:text-slate-200 hover:bg-white/5"
                 )}
               >
@@ -136,7 +136,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
         {/* Footer controls inside sidebar */}
         <div className="p-4 border-t border-white/5">
-          <button 
+          <button
             onClick={handleLogout}
             className="flex items-center space-x-3 px-4 py-3.5 text-xs font-bold bg-red-500/10 hover:bg-red-500/25 border border-red-500/20 rounded-xl text-red-400 hover:text-red-300 w-full transition cursor-pointer select-none"
           >
@@ -160,7 +160,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <span>Platform Ledger: Audited</span>
             </div>
 
-            <button 
+            <button
               className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition duration-200"
               aria-label="Mode Settings"
             >
@@ -170,7 +170,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </header>
 
         {/* Page Inner Container */}
-        <main className="flex-1 p-6 md:p-8 overflow-y-auto max-w-6xl w-full mx-auto">
+        <main className="flex-1 p-6 md:p-8 overflow-y-auto w-full mx-auto">
           {children}
         </main>
       </div>

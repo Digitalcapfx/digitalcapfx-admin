@@ -36,3 +36,36 @@ export function toCamelCase(obj: any): any {
   }
   return obj;
 }
+
+export function formatValueByLocale(amount: string | number, currency = 'USD', isFiat = true): string {
+  const val = typeof amount === 'number' ? amount : parseFloat(amount || '0');
+  if (isNaN(val)) return '0.00';
+  
+  const isLocalAfrican = currency.toUpperCase() === 'XAF' || currency.toUpperCase() === 'XOF';
+  const decimals = isLocalAfrican ? 0 : (isFiat ? 2 : 4);
+  
+  const locale = typeof navigator !== 'undefined' ? navigator.language : undefined;
+  
+  return val.toLocaleString(locale, {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals
+  });
+}
+
+export function formatCurrencyByLocale(amount: string | number, currency = 'USD'): string {
+  const isLocalAfrican = currency.toUpperCase() === 'XAF' || currency.toUpperCase() === 'XOF';
+  const formatted = formatValueByLocale(amount, currency, true);
+  
+  if (isLocalAfrican) {
+    return `${formatted} ${currency}`;
+  }
+  
+  const symbols: Record<string, string> = {
+    USD: '$',
+    EUR: '€',
+    GBP: '£',
+    NGN: '₦',
+  };
+  const prefix = symbols[currency.toUpperCase()] || '';
+  return `${prefix}${formatted}${prefix ? '' : ` ${currency}`}`;
+}

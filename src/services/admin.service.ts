@@ -59,6 +59,11 @@ export class AdminService {
     return res.data;
   }
 
+  async getKYCDetail(id: string) {
+    const res = await api.get(`/admin/kyc/${id}`);
+    return res.data;
+  }
+
   async approveKYC(id: string) {
     const res = await api.post(`/admin/kyc/${id}/approve`);
     return res.data;
@@ -171,6 +176,26 @@ export class AdminService {
     return res.data;
   }
 
+  async removeStaff(id: string) {
+    const res = await api.delete(`/admin/staff/${id}`);
+    return res.data;
+  }
+
+  async resendStaffInvite(id: string) {
+    const res = await api.post(`/admin/staff/${id}/resend-invite`);
+    return res.data;
+  }
+
+  async revokeStaffInvite(id: string) {
+    const res = await api.post(`/admin/staff/${id}/revoke`);
+    return res.data;
+  }
+
+  async updateStaffDepartment(id: string, department: string) {
+    const res = await api.put(`/admin/staff/${id}/department`, { department });
+    return res.data;
+  }
+
   async getRoles() {
     const res = await api.get('/admin/roles');
     return res.data;
@@ -183,6 +208,32 @@ export class AdminService {
 
   async getRoleDetail(name: string) {
     const res = await api.get(`/admin/roles/${name}`);
+    return res.data;
+  }
+
+  // --- DEPARTMENTS MODULE ---
+  async getDepartments() {
+    const res = await api.get('/admin/departments');
+    return res.data;
+  }
+
+  async createDepartment(payload: { name: string; description?: string }) {
+    const res = await api.post('/admin/departments', payload);
+    return res.data;
+  }
+
+  async getDepartmentDetail(id: string) {
+    const res = await api.get(`/admin/departments/${id}`);
+    return res.data;
+  }
+
+  async updateDepartment(id: string, payload: { name?: string; description?: string }) {
+    const res = await api.patch(`/admin/departments/${id}`, payload);
+    return res.data;
+  }
+
+  async deleteDepartment(id: string) {
+    const res = await api.delete(`/admin/departments/${id}`);
     return res.data;
   }
 
