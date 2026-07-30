@@ -1,8 +1,12 @@
 import api from '@/lib/axios';
 
 export interface StaffInviteRequest {
+  name: string;
   email: string;
   role: string;
+  departmentId?: string;
+  customPermissions?: string[];
+  revokedPermissions?: string[];
 }
 
 export interface LimitsPayload {

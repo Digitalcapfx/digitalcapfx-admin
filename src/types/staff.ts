@@ -12,8 +12,12 @@ export interface StaffMember {
 }
 
 export interface InviteStaffPayload {
+  name: string;
   email: string;
   role: string;
+  departmentId?: string;
+  customPermissions?: string[];
+  revokedPermissions?: string[];
 }
 
 export interface Role {

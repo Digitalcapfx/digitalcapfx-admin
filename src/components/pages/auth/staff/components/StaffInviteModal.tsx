@@ -8,10 +8,12 @@ import { UserPlus, Shield } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 
+import { StaffInviteRequest } from '@/services/admin.service';
+
 interface StaffInviteModalProps {
   open: boolean;
   onClose: () => void;
-  onInvite: (payload: { email: string; role: string; department?: string; customPermissions?: string[] }) => void;
+  onInvite: (payload: StaffInviteRequest) => void;
   isInviting: boolean;
   rolesList: any[];
   permissionsGroups: any[];
@@ -30,9 +32,10 @@ export function StaffInviteModal({
   const assignableRoles = rolesList.filter((r) => r.assignable !== false);
   const defaultRole = assignableRoles[0]?.role || assignableRoles[0]?.name || 'operator';
 
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [role, setRole] = useState(defaultRole);
-  const [department, setDepartment] = useState('');
+  const [departmentId, setDepartmentId] = useState('');
   const [selectedPermissions, setSelectedPermissions] = useState<string[]>([]);
 
   // When role changes, pre-populate with default role permissions
@@ -48,8 +51,10 @@ export function StaffInviteModal({
 
   useEffect(() => {
     if (open) {
+      setName('');
       setEmail('');
       setRole(defaultRole);
+      setDepartmentId('');
       const rObj = rolesList.find((r) => (r.role || r.name) === defaultRole);
       if (rObj && Array.isArray(rObj.permissions)) {
         setSelectedPermissions([...rObj.permissions]);
@@ -61,15 +66,26 @@ export function StaffInviteModal({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!name || !name.trim()) {
+      toast.error('Staff full name is required.');
+      return;
+    }
     if (!email || !email.trim()) {
       toast.error('Staff email address is required.');
       return;
     }
+
+    const defaultRolePermissions: string[] = Array.isArray(selectedRoleObj?.permissions) ? selectedRoleObj.permissions : [];
+    const customPermissions = selectedPermissions.filter((p) => !defaultRolePermissions.includes(p));
+    const revokedPermissions = defaultRolePermissions.filter((p) => !selectedPermissions.includes(p));
+
     onInvite({
+      name: name.trim(),
       email: email.trim(),
       role,
-      department: department.trim() || undefined,
-      customPermissions: selectedPermissions.length > 0 ? selectedPermissions : undefined
+      departmentId: departmentId || undefined,
+      customPermissions: customPermissions.length > 0 ? customPermissions : undefined,
+      revokedPermissions: revokedPermissions.length > 0 ? revokedPermissions : undefined,
     });
   };
 
@@ -131,12 +147,21 @@ export function StaffInviteModal({
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-5">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+            <Input 
+              label="Staff Full Name" 
+              placeholder="e.g. Alice Dupont" 
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+            />
+
             <Input 
               label="Staff Email Address" 
               placeholder="e.g. employee@digitalcapfx.com" 
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              type="email"
               required
             />
 
@@ -158,13 +183,13 @@ export function StaffInviteModal({
             <div className="space-y-1.5 text-left">
               <label className="text-xs font-semibold text-slate-400 block tracking-wide select-none">Department (Optional)</label>
               <select
-                value={department}
-                onChange={(e) => setDepartment(e.target.value)}
+                value={departmentId}
+                onChange={(e) => setDepartmentId(e.target.value)}
                 className="w-full h-[52px] rounded-[12px] bg-black/30 border border-white/10 px-4 text-xs text-white focus:outline-none focus:border-primary-500/80 cursor-pointer font-sans"
               >
                 <option value="">No Department</option>
                 {departmentsList.map((d: any) => (
-                  <option key={d.id || d.name} value={d.name}>{d.name}</option>
+                  <option key={d.id || d.name} value={d.id || d.name}>{d.name}</option>
                 ))}
               </select>
             </div>
