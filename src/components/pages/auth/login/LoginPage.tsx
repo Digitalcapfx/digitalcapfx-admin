@@ -70,17 +70,17 @@ export default function LoginPage() {
         </div>
 
         <form onSubmit={handleLoginSubmit} className="space-y-4">
-          <PhoneInput 
-            label="Phone Number" 
-            placeholder="e.g. +2348086604812" 
+          <PhoneInput
+            label="Phone Number"
+            placeholder="e.g. +2348086604812"
             value={loginPhone}
             onChange={setLoginPhone}
             required
           />
-          <Input 
-            label="PIN Code" 
-            type="password" 
-            placeholder="Enter 6-digit PIN" 
+          <Input
+            label="PIN Code"
+            type="password"
+            placeholder="Enter 6-digit PIN"
             value={loginPin}
             onChange={(e) => {
               const val = e.target.value.replace(/\D/g, '');
@@ -99,9 +99,9 @@ export default function LoginPage() {
             </div>
           )}
 
-          <Button 
-            type="submit" 
-            className="w-full font-bold text-xs" 
+          <Button
+            type="submit"
+            className="w-full font-bold text-xs"
             isLoading={loginMutation.isPending}
           >
             Access Secure Console
@@ -109,11 +109,11 @@ export default function LoginPage() {
         </form>
 
         {/* Quick Mock Credentials Info for testing */}
-        <div className="p-3.5 bg-white/5 border border-white/5 rounded-2xl text-[10px] text-slate-400 space-y-1">
+        {/* <div className="p-3.5 bg-white/5 border border-white/5 rounded-2xl text-[10px] text-slate-400 space-y-1">
           <span className="font-bold text-white block uppercase tracking-wider">Demo Access</span>
           <p>Admin Mobile: <code className="text-primary-400 font-bold">+2348086604812</code></p>
           <p>Admin PIN: <code className="text-primary-400 font-bold">123456</code></p>
-        </div>
+        </div> */}
       </div>
     </div>
   );

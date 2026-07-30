@@ -10,8 +10,19 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "DigitalCapFx | Back-Office Operations Console",
-  description: "Operations console dashboard for internal administrators. Features transaction auditing, BCEAO/COBAC compliance reporting, and liquidity checks.",
+  title: {
+    default: "DigitalCap FX | Operations & Compliance Console",
+    template: "%s | DigitalCap FX Admin",
+  },
+  description:
+    "Internal back-office operations console for DigitalCap FX. Features transaction auditing, liquidity monitoring, staff RBAC management, and BCEAO/COBAC compliance reporting.",
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+    ],
+    shortcut: "/icon.svg",
+    apple: "/icon.svg",
+  },
 };
 
 export default function RootLayout({
@@ -22,7 +33,8 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${inter.variable}`}>
       <head>
-        <link rel="icon" href="/icon.svg" />
+        <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+        <link rel="apple-touch-icon" href="/icon.svg" />
       </head>
       <body className="antialiased">
         <QueryProvider>
@@ -33,4 +45,3 @@ export default function RootLayout({
     </html>
   );
 }
-
