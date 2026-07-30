@@ -3,7 +3,8 @@
 import React, { useState } from 'react';
 import { Badge } from '@/components/ui/Badge';
 import { ConfirmModal } from '@/components/shared/ConfirmModal';
-import { Edit, UserX, UserCheck, Trash2, Mail, Send, Ban } from 'lucide-react';
+import { Edit, UserX, UserCheck, Trash2, Mail, Send, Ban, Link as LinkIcon } from 'lucide-react';
+import { toast } from 'sonner';
 
 interface StaffCardGridProps {
   staffList: any[];
@@ -143,11 +144,24 @@ export function StaffCardGrid({
                     className="flex items-center space-x-1 font-bold text-primary-400 hover:text-primary-300 hover:underline cursor-pointer"
                   >
                     <Edit className="h-3.5 w-3.5" />
-                    <span>RBAC</span>
+                    <span>Edit Permission</span>
                   </button>
 
                   {isPendingInvite ? (
                     <>
+                      <button
+                        onClick={() => {
+                          const link = `${window.location.origin}/accept-invite?email=${encodeURIComponent(email)}`;
+                          navigator.clipboard.writeText(link);
+                          toast.success(`Invitation link copied for ${email}`);
+                        }}
+                        className="flex items-center space-x-1 font-bold text-amber-400 hover:text-amber-300 hover:underline cursor-pointer"
+                        title="Copy Invitation Link"
+                      >
+                        <LinkIcon className="h-3.5 w-3.5" />
+                        <span>Copy Link</span>
+                      </button>
+
                       {onResendInvite && (
                         <button
                           onClick={() => setActionConfirm({

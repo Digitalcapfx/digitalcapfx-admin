@@ -40,6 +40,17 @@ api.interceptors.request.use(
       config.params = undefined;
     }
 
+    const extraHeaders: Record<string, string> = {};
+    if (config.headers) {
+      const authHeader =
+        typeof config.headers.get === 'function'
+          ? config.headers.get('Authorization') || config.headers.get('authorization')
+          : (config.headers as any)['Authorization'] || (config.headers as any)['authorization'];
+      if (authHeader) {
+        extraHeaders['Authorization'] = String(authHeader);
+      }
+    }
+
     // Transform the request to proxy format
     config.method = 'POST';
     config.url = '';
@@ -47,7 +58,7 @@ api.interceptors.request.use(
       endpoint: originalUrl,
       method: method,
       ...(method !== 'GET' && method !== 'HEAD' && config.data ? { body: config.data } : {}),
-      headers: {},
+      headers: extraHeaders,
     };
 
     return config;

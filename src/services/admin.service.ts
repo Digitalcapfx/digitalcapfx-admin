@@ -160,6 +160,15 @@ export class AdminService {
     return res.data;
   }
 
+  async acceptStaffInvite(payload: { email: string; otp: string }) {
+    const headers: Record<string, string> = {};
+    if (payload.otp) {
+      headers['Authorization'] = `Bearer ${payload.otp}`;
+    }
+    const res = await api.post('/admin/staff/invite/accept', payload, { headers });
+    return res.data;
+  }
+
   async getStaffDetail(id: string) {
     const res = await api.get(`/admin/staff/${id}`);
     return res.data;

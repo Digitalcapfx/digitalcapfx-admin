@@ -159,13 +159,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <div className="h-2 w-2 rounded-full bg-emerald-400 animate-ping"></div>
               <span>Platform Ledger: Audited</span>
             </div>
-
-            <button
-              className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition duration-200"
-              aria-label="Mode Settings"
-            >
-              <Sun className="h-4.5 w-4.5" />
-            </button>
           </div>
         </header>
 
