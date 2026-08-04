@@ -17,7 +17,8 @@ import {
   UsersRound,
   Percent,
   History,
-  Menu
+  Menu,
+  Smartphone
 } from 'lucide-react';
 import { adminService } from '@/services/admin.service';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -68,6 +69,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     { href: '/', label: 'Overview', icon: LayoutDashboard },
     { href: '/kyc', label: 'KYC Hub', icon: ShieldCheck },
     { href: '/users', label: 'Users Directory', icon: Users },
+    { href: '/momo', label: 'MoMo Operations', icon: Smartphone },
     { href: '/limits', label: 'Limits Config', icon: Sliders },
     { href: '/staff', label: 'Staff Controls', icon: UsersRound },
     { href: '/rates', label: 'Rates Manager', icon: Percent },
@@ -98,7 +100,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       <div className="absolute bottom-0 left-1/4 w-[500px] h-[500px] bg-cyan-500/5 rounded-full blur-[120px] pointer-events-none z-0"></div>
 
       {/* SIDEBAR PANEL */}
-      <aside className="w-[260px] h-screen bg-[#0C1224] border-r border-white/5 flex flex-col shrink-0 relative z-30">
+      <aside className="w-[260px] h-screen bg-[#0C1224] border-r border-white/5 flex flex-col shrink-0 relative z-10">
         {/* Branding header */}
         <div className="p-6 border-b border-white/5 flex flex-col items-start space-y-1.5">
           <Image
@@ -147,7 +149,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       </aside>
 
       {/* CONTENT PANEL */}
-      <div className="flex-grow h-screen flex flex-col min-w-0 relative z-20">
+      <div className="flex-grow h-screen flex flex-col min-w-0 relative">
         {/* Top Control Bar Header */}
         <header className="h-[76px] border-b border-white/5 bg-[#0C1224]/85 backdrop-blur-md sticky top-0 z-40 px-6 py-4 flex items-center justify-between">
           <div>

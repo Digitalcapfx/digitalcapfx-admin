@@ -286,6 +286,79 @@ export class AdminService {
     return res.data;
   }
 
+  // --- MANUAL MOBILE MONEY (MOMO) MODULE ---
+  async getMomoAccounts() {
+    const res = await api.get('/admin/momo/accounts');
+    return res.data;
+  }
+
+  async createMomoAccount(payload: {
+    provider: string;
+    display_name: string;
+    phone_number: string;
+    account_name: string;
+    currency: 'XOF' | 'XAF';
+    country?: string;
+    instructions?: string;
+    is_active?: boolean;
+    sort_order?: number;
+  }) {
+    const res = await api.post('/admin/momo/accounts', payload);
+    return res.data;
+  }
+
+  async updateMomoAccount(id: string, payload: any) {
+    const res = await api.put(`/admin/momo/accounts/${id}`, payload);
+    return res.data;
+  }
+
+  async deleteMomoAccount(id: string) {
+    const res = await api.delete(`/admin/momo/accounts/${id}`);
+    return res.data;
+  }
+
+  async getMomoDeposits(params: { status?: string; page?: number; per_page?: number }) {
+    const query = new URLSearchParams();
+    if (params.status) query.append('status', params.status);
+    if (params.page) query.append('page', String(params.page));
+    if (params.per_page) query.append('per_page', String(params.per_page));
+
+    const endpoint = `/admin/momo/deposits${query.toString() ? '?' + query.toString() : ''}`;
+    const res = await api.get(endpoint);
+    return res.data;
+  }
+
+  async confirmMomoDeposit(id: string, payload: { credited_amount: number; note?: string }) {
+    const res = await api.post(`/admin/momo/deposits/${id}/confirm`, payload);
+    return res.data;
+  }
+
+  async rejectMomoDeposit(id: string, payload?: { note?: string }) {
+    const res = await api.post(`/admin/momo/deposits/${id}/reject`, payload || {});
+    return res.data;
+  }
+
+  async getMomoWithdrawals(params: { status?: string; page?: number; per_page?: number }) {
+    const query = new URLSearchParams();
+    if (params.status) query.append('status', params.status);
+    if (params.page) query.append('page', String(params.page));
+    if (params.per_page) query.append('per_page', String(params.per_page));
+
+    const endpoint = `/admin/momo/withdrawals${query.toString() ? '?' + query.toString() : ''}`;
+    const res = await api.get(endpoint);
+    return res.data;
+  }
+
+  async completeMomoWithdrawal(id: string, payload: { charge: number; note?: string }) {
+    const res = await api.post(`/admin/momo/withdrawals/${id}/complete`, payload);
+    return res.data;
+  }
+
+  async rejectMomoWithdrawal(id: string, payload?: { note?: string }) {
+    const res = await api.post(`/admin/momo/withdrawals/${id}/reject`, payload || {});
+    return res.data;
+  }
+
   async login(payload: { phone: string; pin: string }) {
     const res = await api.post('/auth/login', payload);
     return res.data;
