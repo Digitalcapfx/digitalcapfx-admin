@@ -11,6 +11,71 @@ const getAccountTypeFromToken = (token: string): string | null => {
     }
 };
 
+// Module-level active token refresh Promise to prevent concurrent request race conditions in Admin portal
+let activeAdminRefreshPromise: Promise<{ accessToken: string; refreshToken: string } | null> | null = null;
+
+async function performAdminTokenRefresh(backendUrl: string, refreshToken: string) {
+    if (activeAdminRefreshPromise) {
+        return activeAdminRefreshPromise;
+    }
+
+    activeAdminRefreshPromise = (async () => {
+        try {
+            const refreshRes = await fetch(`${backendUrl}/auth/token/refresh`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    refresh_token: refreshToken,
+                    refreshToken: refreshToken,
+                }),
+            });
+
+            const refreshText = await refreshRes.text();
+            let refreshData: any;
+            try {
+                refreshData = JSON.parse(refreshText);
+            } catch (e) {
+                refreshData = null;
+            }
+
+            if (refreshRes.status >= 200 && refreshRes.status < 300 && refreshData) {
+                const dataObj = refreshData?.data || refreshData;
+                const newAccessToken =
+                    dataObj?.access_token ||
+                    dataObj?.accessToken ||
+                    dataObj?.token ||
+                    refreshData?.access_token ||
+                    refreshData?.accessToken ||
+                    refreshData?.token ||
+                    null;
+
+                const newRefreshToken =
+                    dataObj?.refresh_token ||
+                    dataObj?.refreshToken ||
+                    refreshData?.refresh_token ||
+                    refreshData?.refreshToken ||
+                    refreshToken;
+
+                if (newAccessToken) {
+                    return { accessToken: newAccessToken, refreshToken: newRefreshToken };
+                }
+            }
+            return null;
+        } catch (err) {
+            console.error('[ADMIN API PROXY] Token refresh failure:', err);
+            return null;
+        } finally {
+            setTimeout(() => {
+                activeAdminRefreshPromise = null;
+            }, 100);
+        }
+    })();
+
+    return activeAdminRefreshPromise;
+}
+
 export async function POST(request: NextRequest) {
     const backendUrl = process.env.BACKEND_API_URL;
     if (!backendUrl) {
@@ -41,7 +106,6 @@ export async function POST(request: NextRequest) {
         }
 
         const fetchBody = reqBody ? JSON.stringify(reqBody) : undefined;
-        console.log(`[ADMIN API PROXY] ${method} ${targetUrl}`);
 
         let response = await fetch(targetUrl, {
             method: method.toUpperCase(),
@@ -57,42 +121,24 @@ export async function POST(request: NextRequest) {
         if (response.status === 401 && !isAuthEndpoint) {
             const refreshToken = request.cookies.get('noe_refresh_token')?.value;
             if (refreshToken) {
-                console.log(`[ADMIN API PROXY] Token expired. Attempting token rotation...`);
-                try {
-                    const refreshRes = await fetch(`${backendUrl}/auth/token/refresh`, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                        },
-                        body: JSON.stringify({ refresh_token: refreshToken }),
+                const refreshed = await performAdminTokenRefresh(backendUrl, refreshToken);
+                if (refreshed && refreshed.accessToken) {
+                    newAccessToken = refreshed.accessToken;
+                    newRefreshToken = refreshed.refreshToken;
+                    didRefresh = true;
+
+                    forwardHeaders.set('Authorization', `Bearer ${newAccessToken}`);
+                    response = await fetch(targetUrl, {
+                        method: method.toUpperCase(),
+                        headers: forwardHeaders,
+                        body: fetchBody,
                     });
-
-                    if (refreshRes.status === 200) {
-                        const refreshData = await refreshRes.json();
-                        if (refreshData?.success && refreshData?.data) {
-                            newAccessToken = refreshData.data.access_token;
-                            newRefreshToken = refreshData.data.refresh_token;
-                            didRefresh = true;
-
-                            console.log(`[ADMIN API PROXY] Token rotation succeeded. Retrying request: ${targetUrl}`);
-                            forwardHeaders.set('Authorization', `Bearer ${newAccessToken}`);
-                            response = await fetch(targetUrl, {
-                                method: method.toUpperCase(),
-                                headers: forwardHeaders,
-                                body: fetchBody,
-                            });
-                        }
-                    } else {
-                        console.warn(`[ADMIN API PROXY] Token rotation rejected: status ${refreshRes.status}`);
-                    }
-                } catch (refreshErr) {
-                    console.error('[ADMIN API PROXY] Token rotation error:', refreshErr);
                 }
             }
         }
 
         const resBodyText = await response.text();
-        let parsedData;
+        let parsedData: any;
         try {
             parsedData = JSON.parse(resBodyText);
         } catch (e) {
