@@ -7,26 +7,34 @@ import { NumberInput } from '@/components/ui/NumberInput';
 import { Badge } from '@/components/ui/Badge';
 import { Switch } from '@/components/ui/Switch';
 import { ConfirmModal } from '@/components/shared/ConfirmModal';
-import { Loader2 } from 'lucide-react';
+import { Loader2, DollarSign, Edit, ShieldAlert, CheckCircle } from 'lucide-react';
 import { formatCurrencyByLocale } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { AdminBalanceChangeRequest, AdminUpdateBankingRequest } from '@/services/admin.service';
 
 interface UserDetailModalProps {
   selectedUserId: string | null;
   userDetailQuery: any;
   userTxQuery: any;
   userLimitsQuery: any;
+  customerAccountsQuery?: any;
   onClose: () => void;
   onToggleUser: (payload: { id: string; active: boolean }) => void;
   onChangeAccountType: (payload: { id: string; accountType: string }) => void;
   onResetKyc: (id: string) => void;
   onUpdateLimitsOverride: (payload: any) => void;
   onClearLimitsOverride: () => void;
+  onUpdateBalance?: (currency: string, data: AdminBalanceChangeRequest) => void;
+  onUpdateBanking?: (currency: string, data: AdminUpdateBankingRequest) => void;
+  onToggleAccountStatus?: (currency: string, enabled: boolean) => void;
   isTogglePending: boolean;
   isAccountTypePending: boolean;
   isResetKycPending: boolean;
   isUpdateLimitsPending: boolean;
   isClearLimitsPending: boolean;
+  isUpdateBalancePending?: boolean;
+  isUpdateBankingPending?: boolean;
+  isToggleAccountStatusPending?: boolean;
 }
 
 export function UserDetailModal({
@@ -34,17 +42,24 @@ export function UserDetailModal({
   userDetailQuery,
   userTxQuery,
   userLimitsQuery,
+  customerAccountsQuery,
   onClose,
   onToggleUser,
   onChangeAccountType,
   onResetKyc,
   onUpdateLimitsOverride,
   onClearLimitsOverride,
+  onUpdateBalance,
+  onUpdateBanking,
+  onToggleAccountStatus,
   isTogglePending,
   isAccountTypePending,
   isResetKycPending,
   isUpdateLimitsPending,
-  isClearLimitsPending
+  isClearLimitsPending,
+  isUpdateBalancePending,
+  isUpdateBankingPending,
+  isToggleAccountStatusPending,
 }: UserDetailModalProps) {
   const [modalTab, setModalTab] = useState<'profile' | 'wallets' | 'transactions' | 'limits'>('profile');
   const [txPage, setTxPage] = useState(1);
@@ -57,6 +72,21 @@ export function UserDetailModal({
     variant: 'danger' | 'primary' | 'warning' | 'success';
     payload?: any;
   } | null>(null);
+
+  // Balance Adjustment Modal State
+  const [balanceModalState, setBalanceModalState] = useState<{
+    currency: string;
+    currentBalance: number;
+  } | null>(null);
+  const [balanceAmount, setBalanceAmount] = useState('');
+  const [balanceMode, setBalanceMode] = useState<'set' | 'adjust'>('adjust');
+  const [balanceReason, setBalanceReason] = useState('');
+
+  // Banking Edit Modal State
+  const [bankingModalState, setBankingModalState] = useState<{
+    currency: string;
+  } | null>(null);
+  const [bankingForm, setBankingForm] = useState<AdminUpdateBankingRequest>({});
 
   // Limits overrides form states
   const [limitDailyTxCount, setLimitDailyTxCount] = useState('');
@@ -126,6 +156,26 @@ export function UserDetailModal({
     });
   };
 
+  const handleBalanceSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!balanceModalState || !onUpdateBalance) return;
+    onUpdateBalance(balanceModalState.currency, {
+      amount: Number(balanceAmount || 0),
+      mode: balanceMode,
+      reason: balanceReason,
+    });
+    setBalanceModalState(null);
+    setBalanceAmount('');
+    setBalanceReason('');
+  };
+
+  const handleBankingSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!bankingModalState || !onUpdateBanking) return;
+    onUpdateBanking(bankingModalState.currency, bankingForm);
+    setBankingModalState(null);
+  };
+
   const u = userDetailQuery.data?.data || userDetailQuery.data || {};
   const firstName = u.firstName || u.first_name || '';
   const lastName = u.lastName || u.last_name || '';
@@ -140,7 +190,12 @@ export function UserDetailModal({
   const rawAccountType = limitsData.account_type || limitsData.accountType || u.account_type || u.accountType || 'individual';
   const isBizAccount = String(rawAccountType).toLowerCase() === 'business';
 
-  const fiatAccounts = u.fiat_accounts || u.fiatAccounts || [];
+  // Accounts resolution: combine customerAccountsQuery with u.fiat_accounts
+  const rawCustAccounts = customerAccountsQuery?.data?.data || customerAccountsQuery?.data || [];
+  const accountsList = Array.isArray(rawCustAccounts) && rawCustAccounts.length > 0
+    ? rawCustAccounts
+    : (u.fiat_accounts || u.fiatAccounts || []);
+
   const effectiveLimits = limitsData.effective || {};
   const currentTier = effectiveLimits.tier || u.tier;
 
@@ -181,7 +236,7 @@ export function UserDetailModal({
             <div className="flex space-x-4 border-b border-white/5 pb-2">
               {([
                 { id: 'profile', label: 'Profile' },
-                { id: 'wallets', label: 'Wallets' },
+                { id: 'wallets', label: 'Wallets & Ledger Accounts' },
                 { id: 'transactions', label: 'Transactions' },
                 { id: 'limits', label: 'Limits Override' }
               ] as const).map((tab) => (
@@ -244,6 +299,29 @@ export function UserDetailModal({
                       <div>
                         <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">Member Since</span>
                         <span className="font-semibold text-slate-300 font-mono text-[11px]">{new Date(u.created_at).toLocaleDateString()}</span>
+                      </div>
+                    )}
+
+                    {u.tx_count !== undefined && (
+                      <div>
+                        <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">Total Transactions</span>
+                        <span className="font-semibold text-white font-mono text-xs">{u.tx_count}</span>
+                      </div>
+                    )}
+
+                    {u.tx_volume !== undefined && (
+                      <div>
+                        <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">Total Volume ($)</span>
+                        <span className="font-bold text-emerald-400 font-mono text-xs">${u.tx_volume}</span>
+                      </div>
+                    )}
+
+                    {u.has_caas_wallet !== undefined && (
+                      <div>
+                        <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">CaaS Smart Wallet</span>
+                        <span className={`font-bold text-xs uppercase ${u.has_caas_wallet ? 'text-emerald-400' : 'text-slate-500'}`}>
+                          {u.has_caas_wallet ? 'Provisioned' : 'Not Provisioned'}
+                        </span>
                       </div>
                     )}
                   </div>
@@ -313,32 +391,128 @@ export function UserDetailModal({
                 </div>
               )}
 
-              {/* SUB-TAB 2: WALLETS */}
+              {/* SUB-TAB 2: WALLETS & LEDGER ACCOUNTS */}
               {modalTab === 'wallets' && (
                 <div className="space-y-4">
-                  <span className="text-[9px] text-slate-500 font-bold uppercase tracking-wider block font-mono">Fiat Wallet Accounts</span>
-                  {fiatAccounts.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {fiatAccounts.map((acc: any, idx: number) => {
-                        const accNo = acc.account_number || acc.accountNumber || 'N/A';
+                  <div className="flex items-center justify-between">
+                    <span className="text-[9px] text-slate-500 font-bold uppercase tracking-wider block font-mono">
+                      Customer Ledger Accounts & Banking Details
+                    </span>
+                    {customerAccountsQuery?.isFetching && (
+                      <span className="text-[9px] text-primary-400 animate-pulse font-mono flex items-center space-x-1">
+                        <Loader2 className="h-3 w-3 animate-spin inline" />
+                        <span>Syncing...</span>
+                      </span>
+                    )}
+                  </div>
+
+                  {accountsList.length > 0 ? (
+                    <div className="space-y-3">
+                      {accountsList.map((acc: any, idx: number) => {
+                        const accNo = acc.account_number || acc.accountNumber || acc.nomba_bank_account_number || 'N/A';
                         const bal = acc.balance !== undefined ? acc.balance : '0.00';
                         const curr = acc.currency || 'USD';
+                        const statusStr = (acc.status || (acc.is_active !== false ? 'active' : 'inactive')).toLowerCase();
+                        const isAccActive = statusStr === 'active';
 
                         return (
-                          <div key={acc.id || idx} className="p-3.5 bg-white/5 border border-white/5 rounded-2xl flex items-center justify-between text-xs">
-                            <div>
-                              <span className="font-bold text-white block uppercase">{curr} Wallet</span>
-                              <span className="text-[9px] text-slate-500 block font-mono font-bold">{accNo}</span>
+                          <div key={acc.id || idx} className="p-4 bg-white/5 border border-white/5 rounded-2xl space-y-3 text-xs">
+                            <div className="flex items-center justify-between border-b border-white/5 pb-2.5">
+                              <div className="flex items-center space-x-2.5">
+                                <span className="font-bold text-white uppercase text-sm">{curr} Account</span>
+                                <Badge variant={isAccActive ? 'active' : 'inactive'}>
+                                  {isAccActive ? 'Active' : 'Disabled'}
+                                </Badge>
+                              </div>
+
+                              <div className="flex items-center space-x-3">
+                                <span className="font-mono font-black text-white text-base">
+                                  {formatCurrencyByLocale(bal, curr)}
+                                </span>
+                                {onToggleAccountStatus && (
+                                  <Switch 
+                                    checked={isAccActive}
+                                    onChange={(chk) => onToggleAccountStatus(curr, chk)}
+                                  />
+                                )}
+                              </div>
                             </div>
-                            <span className="font-mono font-bold text-white">
-                              {formatCurrencyByLocale(bal, curr)}
-                            </span>
+
+                            {/* Banking metadata details */}
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10.5px] bg-black/20 p-2.5 rounded-xl">
+                              <div>
+                                <span className="text-[8.5px] text-slate-500 uppercase font-mono block">Account No</span>
+                                <span className="font-mono font-bold text-slate-200">{accNo}</span>
+                              </div>
+                              {acc.iban && (
+                                <div>
+                                  <span className="text-[8.5px] text-slate-500 uppercase font-mono block">IBAN</span>
+                                  <span className="font-mono font-bold text-slate-200 truncate block">{acc.iban}</span>
+                                </div>
+                              )}
+                              {acc.sort_code && (
+                                <div>
+                                  <span className="text-[8.5px] text-slate-500 uppercase font-mono block">Sort Code</span>
+                                  <span className="font-mono font-bold text-slate-200">{acc.sort_code}</span>
+                                </div>
+                              )}
+                              {acc.nomba_bank_name && (
+                                <div>
+                                  <span className="text-[8.5px] text-slate-500 uppercase font-mono block">Bank Name</span>
+                                  <span className="font-bold text-slate-200 truncate block">{acc.nomba_bank_name}</span>
+                                </div>
+                              )}
+                            </div>
+
+                            {/* Actions toolbar */}
+                            <div className="flex justify-end space-x-2 pt-1">
+                              {onUpdateBanking && (
+                                <Button
+                                  size="small"
+                                  variant="secondary"
+                                  className="h-7 text-[10px]"
+                                  onClick={() => {
+                                    setBankingModalState({ currency: curr });
+                                    setBankingForm({
+                                      account_number: acc.account_number || '',
+                                      account_number_uk: acc.account_number_uk || '',
+                                      sort_code: acc.sort_code || '',
+                                      iban: acc.iban || '',
+                                      bic: acc.bic || '',
+                                      nomba_bank_name: acc.nomba_bank_name || '',
+                                      nomba_bank_account_number: acc.nomba_bank_account_number || '',
+                                      nomba_bank_account_name: acc.nomba_bank_account_name || '',
+                                    });
+                                  }}
+                                >
+                                  <Edit className="h-3 w-3 mr-1" />
+                                  Edit Banking
+                                </Button>
+                              )}
+
+                              {onUpdateBalance && (
+                                <Button
+                                  size="small"
+                                  variant="primary"
+                                  className="h-7 text-[10px]"
+                                  onClick={() => {
+                                    setBalanceModalState({ currency: curr, currentBalance: Number(bal) });
+                                    setBalanceAmount('');
+                                    setBalanceMode('adjust');
+                                    setBalanceReason('');
+                                  }}
+                                >
+                                  <DollarSign className="h-3 w-3 mr-1" />
+                                  Adjust Balance
+                                </Button>
+                              )}
+                            </div>
                           </div>
                         );
                       })}
                     </div>
                   ) : (
-                    <p className="text-[10px] text-slate-500 italic">No fiat wallets initialized for this account.</p>
+                    <p className="text-[10px] text-slate-500 italic">No ledger accounts initialized for this customer.</p>
                   )}
                 </div>
               )}
@@ -525,6 +699,133 @@ export function UserDetailModal({
         )}
       </DialogContent>
 
+      {/* BALANCE ADJUSTMENT SUB-MODAL */}
+      {balanceModalState && (
+        <Dialog open={Boolean(balanceModalState)} onOpenChange={(open) => { if (!open) setBalanceModalState(null); }}>
+          <DialogContent className="max-w-md p-6 space-y-4 font-sans text-left z-[300]">
+            <DialogHeader>
+              <DialogTitle className="text-base font-bold text-white">
+                Adjust {balanceModalState.currency} Balance
+              </DialogTitle>
+              <DialogDescription className="text-xs text-slate-400">
+                Current Balance: <span className="font-mono font-bold text-white">{formatCurrencyByLocale(balanceModalState.currentBalance, balanceModalState.currency)}</span>
+              </DialogDescription>
+            </DialogHeader>
+
+            <form onSubmit={handleBalanceSubmit} className="space-y-4 text-xs">
+              <div className="space-y-2">
+                <label className="text-[10px] text-slate-400 font-bold uppercase block font-mono">Adjustment Mode</label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setBalanceMode('adjust')}
+                    className={`py-2 px-3 rounded-xl border text-xs font-bold transition cursor-pointer ${
+                      balanceMode === 'adjust'
+                        ? 'bg-primary-500/20 border-primary-500 text-white'
+                        : 'bg-white/5 border-white/5 text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    Adjust (Delta)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBalanceMode('set')}
+                    className={`py-2 px-3 rounded-xl border text-xs font-bold transition cursor-pointer ${
+                      balanceMode === 'set'
+                        ? 'bg-primary-500/20 border-primary-500 text-white'
+                        : 'bg-white/5 border-white/5 text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    Set (Absolute)
+                  </button>
+                </div>
+              </div>
+
+              <NumberInput
+                label={balanceMode === 'set' ? "New Absolute Balance Amount" : "Delta Amount (+ or -)"}
+                placeholder="e.g. 500 or -50"
+                value={balanceAmount}
+                onChange={(val) => setBalanceAmount(val)}
+              />
+
+              <Input
+                label="Audit Rationale / Reason (Required)"
+                placeholder="e.g. Goodwill refund for support ticket #1024"
+                value={balanceReason}
+                onChange={(e) => setBalanceReason(e.target.value)}
+              />
+
+              <div className="flex justify-end space-x-2 pt-2">
+                <Button type="button" variant="ghost" size="small" onClick={() => setBalanceModalState(null)}>
+                  Cancel
+                </Button>
+                <Button type="submit" size="small" isLoading={isUpdateBalancePending} disabled={!balanceReason.trim()}>
+                  Confirm Adjustment
+                </Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
+      )}
+
+      {/* BANKING EDIT SUB-MODAL */}
+      {bankingModalState && (
+        <Dialog open={Boolean(bankingModalState)} onOpenChange={(open) => { if (!open) setBankingModalState(null); }}>
+          <DialogContent className="max-w-md p-6 space-y-4 font-sans text-left z-[300]">
+            <DialogHeader>
+              <DialogTitle className="text-base font-bold text-white">
+                Edit {bankingModalState.currency} Banking Details
+              </DialogTitle>
+              <DialogDescription className="text-xs text-slate-400">
+                Update account routing and bank details for this customer's account.
+              </DialogDescription>
+            </DialogHeader>
+
+            <form onSubmit={handleBankingSubmit} className="space-y-3.5 text-xs">
+              <Input
+                label="Account Number"
+                value={bankingForm.account_number || ''}
+                onChange={(e) => setBankingForm({ ...bankingForm, account_number: e.target.value })}
+              />
+
+              <Input
+                label="IBAN"
+                value={bankingForm.iban || ''}
+                onChange={(e) => setBankingForm({ ...bankingForm, iban: e.target.value })}
+              />
+
+              <div className="grid grid-cols-2 gap-3">
+                <Input
+                  label="Sort Code"
+                  value={bankingForm.sort_code || ''}
+                  onChange={(e) => setBankingForm({ ...bankingForm, sort_code: e.target.value })}
+                />
+                <Input
+                  label="BIC"
+                  value={bankingForm.bic || ''}
+                  onChange={(e) => setBankingForm({ ...bankingForm, bic: e.target.value })}
+                />
+              </div>
+
+              <Input
+                label="Bank Name (Nomba/Partner)"
+                value={bankingForm.nomba_bank_name || ''}
+                onChange={(e) => setBankingForm({ ...bankingForm, nomba_bank_name: e.target.value })}
+              />
+
+              <div className="flex justify-end space-x-2 pt-2">
+                <Button type="button" variant="ghost" size="small" onClick={() => setBankingModalState(null)}>
+                  Cancel
+                </Button>
+                <Button type="submit" size="small" isLoading={isUpdateBankingPending}>
+                  Save Changes
+                </Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
+      )}
+
       {/* CONFIRMATION MODAL */}
       {confirmModalState && (
         <ConfirmModal
@@ -541,3 +842,4 @@ export function UserDetailModal({
     </Dialog>
   );
 }
+

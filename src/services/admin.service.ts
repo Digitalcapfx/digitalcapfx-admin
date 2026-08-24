@@ -52,6 +52,35 @@ export interface CurrencyRateResponse {
   updated_at: string;
 }
 
+export interface AdminBalanceChangeRequest {
+  amount: number;
+  mode: 'set' | 'adjust';
+  reason: string;
+}
+
+export interface AdminUpdateBankingRequest {
+  account_number?: string;
+  account_number_uk?: string;
+  sort_code?: string;
+  iban?: string;
+  bic?: string;
+  nomba_bank_name?: string;
+  nomba_bank_account_number?: string;
+  nomba_bank_account_name?: string;
+}
+
+export interface AdminAccountStatusRequest {
+  enabled: boolean;
+}
+
+export interface NombaReconciliationResponse {
+  merchant_balance?: number;
+  total_customer_ledger_balance?: number;
+  difference?: number;
+  status?: string;
+  [key: string]: any;
+}
+
 export class AdminService {
   async getStats() {
     const res = await api.get('/admin/dashboard');
@@ -109,6 +138,33 @@ export class AdminService {
 
   async updateUserAccountType(id: string, accountType: string) {
     const res = await api.post(`/admin/users/${id}/account-type`, { account_type: accountType });
+    return res.data;
+  }
+
+  // --- CUSTOMER ACCOUNTS, BALANCE ADJUSTMENTS & BANKING (NEW) ---
+  async getCustomerAccounts(id: string) {
+    const res = await api.get(`/admin/customers/${id}/accounts`);
+    return res.data;
+  }
+
+  async updateCustomerBalance(id: string, currency: string, payload: AdminBalanceChangeRequest) {
+    const res = await api.post(`/admin/customers/${id}/accounts/${currency}/balance`, payload);
+    return res.data;
+  }
+
+  async updateCustomerBanking(id: string, currency: string, payload: AdminUpdateBankingRequest) {
+    const res = await api.patch(`/admin/customers/${id}/accounts/${currency}/banking`, payload);
+    return res.data;
+  }
+
+  async toggleCustomerAccountStatus(id: string, currency: string, enabled: boolean) {
+    const res = await api.post(`/admin/customers/${id}/accounts/${currency}/status`, { enabled });
+    return res.data;
+  }
+
+  // --- NGN TREASURY RECONCILIATION (NEW) ---
+  async getNombaReconciliation() {
+    const res = await api.get('/admin/reconciliation/nomba');
     return res.data;
   }
 

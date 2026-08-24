@@ -2,7 +2,12 @@
 
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { adminService, UserLimitsOverridePayload } from '@/services/admin.service';
+import {
+  adminService,
+  UserLimitsOverridePayload,
+  AdminBalanceChangeRequest,
+  AdminUpdateBankingRequest,
+} from '@/services/admin.service';
 import { toast } from 'sonner';
 
 // Modular Components
@@ -49,6 +54,12 @@ export default function UsersTab() {
   const userLimitsQuery = useQuery({
     queryKey: ['adminUserLimits', selectedUserId],
     queryFn: () => adminService.getUserLimits(selectedUserId!),
+    enabled: !!selectedUserId,
+  });
+
+  const customerAccountsQuery = useQuery({
+    queryKey: ['adminCustomerAccounts', selectedUserId],
+    queryFn: () => adminService.getCustomerAccounts(selectedUserId!),
     enabled: !!selectedUserId,
   });
 
@@ -101,6 +112,46 @@ export default function UsersTab() {
     onError: () => toast.error('Failed to clear user limits overrides.')
   });
 
+  const updateBalanceMutation = useMutation({
+    mutationFn: (payload: { currency: string; data: AdminBalanceChangeRequest }) =>
+      adminService.updateCustomerBalance(selectedUserId!, payload.currency, payload.data),
+    onSuccess: () => {
+      toast.success('Customer ledger balance updated successfully!');
+      queryClient.invalidateQueries({ queryKey: ['adminCustomerAccounts', selectedUserId] });
+      queryClient.invalidateQueries({ queryKey: ['adminUserDetail', selectedUserId] });
+    },
+    onError: (err: any) => {
+      const msg = err.response?.data?.error?.message || 'Failed to update ledger balance.';
+      toast.error(msg);
+    }
+  });
+
+  const updateBankingMutation = useMutation({
+    mutationFn: (payload: { currency: string; data: AdminUpdateBankingRequest }) =>
+      adminService.updateCustomerBanking(selectedUserId!, payload.currency, payload.data),
+    onSuccess: () => {
+      toast.success('Banking details updated successfully!');
+      queryClient.invalidateQueries({ queryKey: ['adminCustomerAccounts', selectedUserId] });
+    },
+    onError: (err: any) => {
+      const msg = err.response?.data?.error?.message || 'Failed to update banking details.';
+      toast.error(msg);
+    }
+  });
+
+  const toggleAccountStatusMutation = useMutation({
+    mutationFn: (payload: { currency: string; enabled: boolean }) =>
+      adminService.toggleCustomerAccountStatus(selectedUserId!, payload.currency, payload.enabled),
+    onSuccess: (_, vars) => {
+      toast.success(`Account status set to ${vars.enabled ? 'active' : 'inactive'}.`);
+      queryClient.invalidateQueries({ queryKey: ['adminCustomerAccounts', selectedUserId] });
+    },
+    onError: (err: any) => {
+      const msg = err.response?.data?.error?.message || 'Failed to change account status.';
+      toast.error(msg);
+    }
+  });
+
   const usersResponse = usersQuery.data?.data || usersQuery.data || {};
   const usersList = usersResponse.users || (Array.isArray(usersResponse) ? usersResponse : []);
   const totalUsers = usersResponse.total !== undefined ? usersResponse.total : usersList.length;
@@ -139,17 +190,24 @@ export default function UsersTab() {
         userDetailQuery={userDetailQuery}
         userTxQuery={userTxQuery}
         userLimitsQuery={userLimitsQuery}
+        customerAccountsQuery={customerAccountsQuery}
         onClose={() => setSelectedUserId(null)}
         onToggleUser={(p) => toggleUserMutation.mutate(p)}
         onChangeAccountType={(p) => changeAccountTypeMutation.mutate(p)}
         onResetKyc={(id) => resetKycMutation.mutate(id)}
         onUpdateLimitsOverride={(p) => updateLimitsOverrideMutation.mutate(p)}
         onClearLimitsOverride={() => clearLimitsOverrideMutation.mutate()}
+        onUpdateBalance={(currency, data) => updateBalanceMutation.mutate({ currency, data })}
+        onUpdateBanking={(currency, data) => updateBankingMutation.mutate({ currency, data })}
+        onToggleAccountStatus={(currency, enabled) => toggleAccountStatusMutation.mutate({ currency, enabled })}
         isTogglePending={toggleUserMutation.isPending}
         isAccountTypePending={changeAccountTypeMutation.isPending}
         isResetKycPending={resetKycMutation.isPending}
         isUpdateLimitsPending={updateLimitsOverrideMutation.isPending}
         isClearLimitsPending={clearLimitsOverrideMutation.isPending}
+        isUpdateBalancePending={updateBalanceMutation.isPending}
+        isUpdateBankingPending={updateBankingMutation.isPending}
+        isToggleAccountStatusPending={toggleAccountStatusMutation.isPending}
       />
     </div>
   );

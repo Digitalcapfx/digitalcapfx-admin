@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils';
 import { OverviewMetrics } from './components/OverviewMetrics';
 import { RecentKycQueue } from './components/RecentKycQueue';
 import { CurrencyRatesWidget } from './components/CurrencyRatesWidget';
+import { NombaReconciliationWidget } from './components/NombaReconciliationWidget';
 import { KycReviewModal } from '@/components/shared/KycReviewModal';
 import { CurrencyRateEditModal } from './components/CurrencyRateEditModal';
 
@@ -143,7 +144,10 @@ export default function OverviewTab() {
       {/* 1. Executive Metrics Overview (Flex Wrap) */}
       <OverviewMetrics stats={stats} />
 
-      {/* 2. Operational Core Grid (KYC Queue & Exchange Rates) */}
+      {/* 2. Nomba Treasury Reconciliation Audit */}
+      <NombaReconciliationWidget />
+
+      {/* 3. Operational Core Grid (KYC Queue & Exchange Rates) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <RecentKycQueue
           kycList={rawKycList}

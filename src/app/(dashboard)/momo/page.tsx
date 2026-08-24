@@ -26,8 +26,8 @@ export default function MomoOperationsPage() {
   const queryClient = useQueryClient();
 
   const [activeTab, setActiveTab] = useState<'deposits' | 'withdrawals' | 'accounts'>('deposits');
-  const [depositStatusFilter, setDepositStatusFilter] = useState<string>('pending');
-  const [withdrawalStatusFilter, setWithdrawalStatusFilter] = useState<string>('pending');
+  const [depositStatusFilter, setDepositStatusFilter] = useState<string>('all');
+  const [withdrawalStatusFilter, setWithdrawalStatusFilter] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState<string>('');
 
   // Modals state
@@ -311,7 +311,7 @@ export default function MomoOperationsPage() {
           <div className="flex items-center justify-between">
             {/* Status Filter */}
             <div className="flex space-x-1.5 bg-black/40 border border-white/10 p-1 rounded-xl">
-              {['pending', 'confirmed', 'rejected', 'all'].map((st) => (
+              {['all', 'pending', 'confirmed', 'rejected'].map((st) => (
                 <button
                   key={st}
                   onClick={() => setDepositStatusFilter(st)}
@@ -441,7 +441,7 @@ export default function MomoOperationsPage() {
         <div className="space-y-6">
           <div className="flex items-center justify-between">
             <div className="flex space-x-1.5 bg-black/40 border border-white/10 p-1 rounded-xl">
-              {['pending', 'completed', 'rejected', 'all'].map((st) => (
+              {['all', 'pending', 'completed', 'rejected'].map((st) => (
                 <button
                   key={st}
                   onClick={() => setWithdrawalStatusFilter(st)}
