@@ -14,6 +14,7 @@ import { toast } from 'sonner';
 import { UserFilterBar } from './components/UserFilterBar';
 import { UserTable } from './components/UserTable';
 import { UserDetailModal } from './components/UserDetailModal';
+import { DeleteUserModal } from './components/DeleteUserModal';
 
 export default function UsersTab() {
   const queryClient = useQueryClient();
@@ -24,8 +25,9 @@ export default function UsersTab() {
   const [userActiveFilter, setUserActiveFilter] = useState('');
   const [userPage, setUserPage] = useState(1);
 
-  // Selected user for detail modal
+  // Selected user for detail modal & user scheduled for deletion modal
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  const [deletingUser, setDeletingUser] = useState<{ id: string; name?: string; email?: string } | null>(null);
 
   // Queries
   const usersQuery = useQuery({
@@ -92,6 +94,20 @@ export default function UsersTab() {
       queryClient.invalidateQueries({ queryKey: ['adminUsers'] });
     },
     onError: () => toast.error('Failed to reset user KYC status.')
+  });
+
+  const deleteUserMutation = useMutation({
+    mutationFn: (id: string) => adminService.deleteUser(id),
+    onSuccess: () => {
+      toast.success('User and all associated data permanently deleted!');
+      setDeletingUser(null);
+      setSelectedUserId(null);
+      queryClient.invalidateQueries({ queryKey: ['adminUsers'] });
+    },
+    onError: (err: any) => {
+      const msg = err.response?.data?.error?.message || err.response?.data?.message || 'Failed to delete user account.';
+      toast.error(msg);
+    }
   });
 
   const updateLimitsOverrideMutation = useMutation({
@@ -195,6 +211,7 @@ export default function UsersTab() {
         onToggleUser={(p) => toggleUserMutation.mutate(p)}
         onChangeAccountType={(p) => changeAccountTypeMutation.mutate(p)}
         onResetKyc={(id) => resetKycMutation.mutate(id)}
+        onDeleteUser={(u) => setDeletingUser(u)}
         onUpdateLimitsOverride={(p) => updateLimitsOverrideMutation.mutate(p)}
         onClearLimitsOverride={() => clearLimitsOverrideMutation.mutate()}
         onUpdateBalance={(currency, data) => updateBalanceMutation.mutate({ currency, data })}
@@ -208,6 +225,15 @@ export default function UsersTab() {
         isUpdateBalancePending={updateBalanceMutation.isPending}
         isUpdateBankingPending={updateBankingMutation.isPending}
         isToggleAccountStatusPending={toggleAccountStatusMutation.isPending}
+      />
+
+      {/* 4. Delete User Confirmation Modal */}
+      <DeleteUserModal
+        open={Boolean(deletingUser)}
+        onClose={() => setDeletingUser(null)}
+        onConfirm={() => deletingUser && deleteUserMutation.mutate(deletingUser.id)}
+        user={deletingUser}
+        isLoading={deleteUserMutation.isPending}
       />
     </div>
   );

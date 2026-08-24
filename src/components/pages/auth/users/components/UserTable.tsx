@@ -19,7 +19,7 @@ export function UserTable({
   page,
   isLoading,
   onPageChange,
-  onSelectUser
+  onSelectUser,
 }: UserTableProps) {
   if (isLoading) {
     return (

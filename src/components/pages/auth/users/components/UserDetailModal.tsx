@@ -22,6 +22,7 @@ interface UserDetailModalProps {
   onToggleUser: (payload: { id: string; active: boolean }) => void;
   onChangeAccountType: (payload: { id: string; accountType: string }) => void;
   onResetKyc: (id: string) => void;
+  onDeleteUser?: (user: { id: string; name?: string; email?: string }) => void;
   onUpdateLimitsOverride: (payload: any) => void;
   onClearLimitsOverride: () => void;
   onUpdateBalance?: (currency: string, data: AdminBalanceChangeRequest) => void;
@@ -47,6 +48,7 @@ export function UserDetailModal({
   onToggleUser,
   onChangeAccountType,
   onResetKyc,
+  onDeleteUser,
   onUpdateLimitsOverride,
   onClearLimitsOverride,
   onUpdateBalance,
@@ -367,26 +369,48 @@ export function UserDetailModal({
                     </div>
                   </div>
 
-                  {/* Reset KYC Button */}
-                  <div className="border-t border-white/5 pt-4 flex justify-between items-center bg-rose-500/5 p-4 rounded-2xl border border-rose-500/10">
-                    <div>
-                      <span className="font-bold text-rose-400 text-xs block">Danger Zone: Reset KYC</span>
-                      <span className="text-[10px] text-slate-400 block">Deletes current documents so the user can re-upload them.</span>
+                  {/* Danger Zone Actions */}
+                  <div className="border-t border-white/5 pt-4 space-y-3">
+                    <div className="flex justify-between items-center bg-rose-500/5 p-4 rounded-2xl border border-rose-500/10">
+                      <div>
+                        <span className="font-bold text-rose-400 text-xs block">Danger Zone: Reset KYC</span>
+                        <span className="text-[10px] text-slate-400 block">Deletes current documents so the user can re-upload them.</span>
+                      </div>
+                      <Button 
+                        variant="destructive" 
+                        size="small" 
+                        isLoading={isResetKycPending}
+                        onClick={() => setConfirmModalState({
+                          type: 'resetKyc',
+                          title: 'Reset Customer KYC Status',
+                          description: `Are you sure you want to completely reset KYC documents for ${fullName}? This action is irreversible.`,
+                          variant: 'danger',
+                          payload: u.id || selectedUserId
+                        })}
+                      >
+                        Reset KYC
+                      </Button>
                     </div>
-                    <Button 
-                      variant="destructive" 
-                      size="small" 
-                      isLoading={isResetKycPending}
-                      onClick={() => setConfirmModalState({
-                        type: 'resetKyc',
-                        title: 'Reset Customer KYC Status',
-                        description: `Are you sure you want to completely reset KYC documents for ${fullName}? This action is irreversible.`,
-                        variant: 'danger',
-                        payload: u.id || selectedUserId
-                      })}
-                    >
-                      Reset KYC
-                    </Button>
+
+                    {onDeleteUser && (
+                      <div className="flex justify-between items-center bg-rose-500/10 p-4 rounded-2xl border border-rose-500/20">
+                        <div>
+                          <span className="font-bold text-rose-400 text-xs block">Danger Zone: Delete User Account</span>
+                          <span className="text-[10px] text-slate-400 block">Hard-deletes user profile, wallets, KYC records, and transaction logs permanently.</span>
+                        </div>
+                        <Button 
+                          variant="destructive" 
+                          size="small" 
+                          onClick={() => {
+                            onClose();
+                            onDeleteUser({ id: u.id || selectedUserId, name: fullName, email });
+                          }}
+                          className="bg-rose-600 hover:bg-rose-700 font-bold"
+                        >
+                          Delete User
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}

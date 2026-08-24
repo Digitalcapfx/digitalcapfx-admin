@@ -141,6 +141,11 @@ export class AdminService {
     return res.data;
   }
 
+  async deleteUser(id: string) {
+    const res = await api.delete(`/admin/users/${id}`);
+    return res.data;
+  }
+
   // --- CUSTOMER ACCOUNTS, BALANCE ADJUSTMENTS & BANKING (NEW) ---
   async getCustomerAccounts(id: string) {
     const res = await api.get(`/admin/customers/${id}/accounts`);
