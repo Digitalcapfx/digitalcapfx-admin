@@ -100,7 +100,7 @@ export async function POST(request: NextRequest) {
             if (val) forwardHeaders.set(key, String(val));
         });
 
-        let cookieToken = request.cookies.get('noe_token')?.value;
+        let cookieToken = request.cookies.get('admin_noe_token')?.value;
         if (cookieToken && !forwardHeaders.has('Authorization')) {
             forwardHeaders.set('Authorization', `Bearer ${cookieToken}`);
         }
@@ -119,7 +119,7 @@ export async function POST(request: NextRequest) {
         let didRefresh = false;
 
         if (response.status === 401 && !isAuthEndpoint) {
-            const refreshToken = request.cookies.get('noe_refresh_token')?.value;
+            const refreshToken = request.cookies.get('admin_noe_refresh_token')?.value;
             if (refreshToken) {
                 const refreshed = await performAdminTokenRefresh(backendUrl, refreshToken);
                 if (refreshed && refreshed.accessToken) {
@@ -148,13 +148,13 @@ export async function POST(request: NextRequest) {
         const res = NextResponse.json(parsedData, { status: response.status });
 
         if (didRefresh && newAccessToken && newRefreshToken) {
-            res.cookies.set('noe_token', newAccessToken, {
+            res.cookies.set('admin_noe_token', newAccessToken, {
                 httpOnly: true,
                 secure: process.env.NODE_ENV === 'production',
                 path: '/',
                 maxAge: 30 * 24 * 60 * 60,
             });
-            res.cookies.set('noe_refresh_token', newRefreshToken, {
+            res.cookies.set('admin_noe_refresh_token', newRefreshToken, {
                 httpOnly: true,
                 secure: process.env.NODE_ENV === 'production',
                 path: '/',
@@ -162,7 +162,7 @@ export async function POST(request: NextRequest) {
             });
             const accType = getAccountTypeFromToken(newAccessToken);
             if (accType) {
-                res.cookies.set('account_type', accType, {
+                res.cookies.set('admin_account_type', accType, {
                     httpOnly: false,
                     secure: process.env.NODE_ENV === 'production',
                     path: '/',
@@ -172,7 +172,7 @@ export async function POST(request: NextRequest) {
         } else if (response.status >= 200 && response.status < 300 && parsedData?.success && parsedData?.data) {
             const data = parsedData.data;
             if (data.access_token) {
-                res.cookies.set('noe_token', data.access_token, {
+                res.cookies.set('admin_noe_token', data.access_token, {
                     httpOnly: true,
                     secure: process.env.NODE_ENV === 'production',
                     path: '/',
@@ -180,7 +180,7 @@ export async function POST(request: NextRequest) {
                 });
                 const accType = getAccountTypeFromToken(data.access_token);
                 if (accType) {
-                    res.cookies.set('account_type', accType, {
+                    res.cookies.set('admin_account_type', accType, {
                         httpOnly: false,
                         secure: process.env.NODE_ENV === 'production',
                         path: '/',
@@ -189,7 +189,7 @@ export async function POST(request: NextRequest) {
                 }
             }
             if (data.refresh_token) {
-                res.cookies.set('noe_refresh_token', data.refresh_token, {
+                res.cookies.set('admin_noe_refresh_token', data.refresh_token, {
                     httpOnly: true,
                     secure: process.env.NODE_ENV === 'production',
                     path: '/',
@@ -199,9 +199,9 @@ export async function POST(request: NextRequest) {
         }
 
         if (((response.status === 401 || response.status === 403) && !isAuthEndpoint) || endpoint.includes('/auth/logout')) {
-            res.cookies.delete('noe_token');
-            res.cookies.delete('noe_refresh_token');
-            res.cookies.delete('account_type');
+            res.cookies.delete('admin_noe_token');
+            res.cookies.delete('admin_noe_refresh_token');
+            res.cookies.delete('admin_account_type');
         }
 
         return res;
