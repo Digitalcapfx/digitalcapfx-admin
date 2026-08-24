@@ -113,7 +113,10 @@ export async function POST(request: NextRequest) {
             body: fetchBody,
         });
 
-        const isAuthEndpoint = endpoint.includes('/auth/login') || endpoint.includes('/auth/register') || endpoint.includes('/auth/token/refresh');
+        const isAuthEndpoint =
+            endpoint.includes('/auth/') ||
+            endpoint.includes('/login') ||
+            endpoint.includes('/register');
         let newAccessToken: string | null = null;
         let newRefreshToken: string | null = null;
         let didRefresh = false;
@@ -169,7 +172,7 @@ export async function POST(request: NextRequest) {
                     maxAge: 30 * 24 * 60 * 60,
                 });
             }
-        } else if (response.status >= 200 && response.status < 300 && parsedData?.success && parsedData?.data) {
+        } else if (response.status >= 200 && response.status < 300 && isAuthEndpoint && parsedData?.success && parsedData?.data) {
             const data = parsedData.data;
             if (data.access_token) {
                 res.cookies.set('admin_noe_token', data.access_token, {
