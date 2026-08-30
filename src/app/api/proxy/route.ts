@@ -90,7 +90,10 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ success: false, error: 'Missing endpoint' }, { status: 400 });
         }
 
-        const cleanedEndpoint = endpoint.startsWith('/') ? endpoint.slice(1) : endpoint;
+        let cleanedEndpoint = endpoint.startsWith('/') ? endpoint.slice(1) : endpoint;
+        if (backendUrl.endsWith('/api/v1') && cleanedEndpoint.startsWith('api/v1/')) {
+            cleanedEndpoint = cleanedEndpoint.slice(7);
+        }
         const targetUrl = `${backendUrl}/${cleanedEndpoint}`;
 
         const forwardHeaders = new Headers();
