@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { cn, formatCurrencyByLocale } from '@/lib/utils';
 import { useI18n } from '@/i18n/I18nProvider';
+import { toast } from 'sonner';
 
 export default function MomoOperationsPage() {
   const queryClient = useQueryClient();
@@ -105,21 +106,25 @@ export default function MomoOperationsPage() {
     mutationFn: ({ id, charge, note }: { id: string; charge: number; note?: string }) =>
       adminService.completeMomoWithdrawal(id, { charge, note }),
     onSuccess: () => {
+      toast.success(m.toastCompleted);
       setCompleteModalWithdrawal(null);
       setWithdrawalCharge('0');
       setCompleteNote('');
       queryClient.invalidateQueries({ queryKey: ['momoAdminWithdrawals'] });
     },
+    onError: (err: any) => toast.error(apiErrorMessage(err)),
   });
 
   const rejectWithdrawalMutation = useMutation({
     mutationFn: ({ id, note }: { id: string; note?: string }) =>
       adminService.rejectMomoWithdrawal(id, { note }),
     onSuccess: () => {
+      toast.success(m.toastWithdrawalRejected);
       setRejectModalWithdrawal(null);
       setRejectNote('');
       queryClient.invalidateQueries({ queryKey: ['momoAdminWithdrawals'] });
     },
+    onError: (err: any) => toast.error(apiErrorMessage(err)),
   });
 
   const saveAccountMutation = useMutation({
@@ -142,7 +147,44 @@ export default function MomoOperationsPage() {
     },
   });
 
+  const apiErrorMessage = (err: any): string =>
+    err?.response?.data?.error?.message || err?.response?.data?.message || m.toastActionFailed;
+
   // Handlers
+  const openCompleteModal = (w: any) => {
+    setCompleteModalWithdrawal(w);
+    setWithdrawalCharge('0');
+    setCompleteNote('');
+  };
+
+  const openRejectWithdrawalModal = (w: any) => {
+    setRejectModalWithdrawal(w);
+    setRejectNote('');
+  };
+
+  const withdrawalAmount = Number(completeModalWithdrawal?.amount) || 0;
+  const chargeValue = parseFloat(withdrawalCharge);
+  const isChargeValid = !isNaN(chargeValue) && chargeValue >= 0 && chargeValue <= withdrawalAmount;
+
+  const handleCompleteSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!completeModalWithdrawal || !isChargeValid) return;
+    completeWithdrawalMutation.mutate({
+      id: completeModalWithdrawal.id,
+      charge: chargeValue,
+      note: completeNote || undefined,
+    });
+  };
+
+  const handleRejectWithdrawalSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!rejectModalWithdrawal) return;
+    rejectWithdrawalMutation.mutate({
+      id: rejectModalWithdrawal.id,
+      note: rejectNote,
+    });
+  };
+
   const openConfirmModal = (dep: any) => {
     setConfirmModalDeposit(dep);
     setCreditedAmount(dep.amount ? String(dep.amount) : '');
@@ -522,13 +564,13 @@ export default function MomoOperationsPage() {
                             {isPending ? (
                               <div className="flex items-center justify-end space-x-2">
                                 <button
-                                  onClick={() => setCompleteModalWithdrawal(w)}
+                                  onClick={() => openCompleteModal(w)}
                                   className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-black text-xs font-bold rounded-lg transition shadow-md cursor-pointer"
                                 >
                                   {m.markSent}
                                 </button>
                                 <button
-                                  onClick={() => setRejectModalWithdrawal(w)}
+                                  onClick={() => openRejectWithdrawalModal(w)}
                                   className="px-3 py-1.5 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-400 text-xs font-bold rounded-lg transition cursor-pointer"
                                 >
                                   {m.rejectRefund}
@@ -763,6 +805,136 @@ export default function MomoOperationsPage() {
                   className="flex-1 py-3 bg-rose-500 hover:bg-rose-600 rounded-xl text-xs font-bold text-white transition shadow-lg shadow-rose-500/20"
                 >
                   {rejectDepositMutation.isPending ? m.rejecting : m.rejectDeposit}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* COMPLETE WITHDRAWAL MODAL */}
+      {completeModalWithdrawal && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
+          <div className="bg-[#0C1224] border border-white/10 rounded-3xl max-w-md w-full p-6 space-y-6 shadow-2xl animate-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between border-b border-white/5 pb-4">
+              <h3 className="text-base font-bold text-white">{m.completeTitle}</h3>
+              <button onClick={() => setCompleteModalWithdrawal(null)} className="text-slate-400 hover:text-white" aria-label={t.common.close}>
+                <X className="h-5 w-5" aria-hidden />
+              </button>
+            </div>
+
+            <div className="bg-white/5 border border-white/10 rounded-2xl p-4 space-y-1">
+              <span className="text-[10px] text-slate-400 uppercase font-bold">{m.withdrawalDetails}</span>
+              <div className="text-sm font-mono font-bold text-white">
+                {m.requested(formatCurrencyByLocale(completeModalWithdrawal.amount, completeModalWithdrawal.currency || 'XOF'))}
+              </div>
+              <div className="text-xs text-slate-300">
+                {m.recipient(completeModalWithdrawal.recipient_phone || t.common.notAvailable, completeModalWithdrawal.recipient_name || '')}
+              </div>
+              {completeModalWithdrawal.provider && (
+                <div className="text-xs font-mono text-slate-400">{m.provider(completeModalWithdrawal.provider)}</div>
+              )}
+            </div>
+
+            <form onSubmit={handleCompleteSubmit} className="space-y-4">
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-300 block">
+                  {m.charge(completeModalWithdrawal.currency || 'XOF')}
+                </label>
+                <input
+                  type="number"
+                  required
+                  min="0"
+                  step="any"
+                  value={withdrawalCharge}
+                  onChange={(e) => setWithdrawalCharge(e.target.value)}
+                  className="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-sm text-white font-mono focus:outline-none focus:border-primary-500"
+                />
+                <span className={cn("text-[10px] block", isChargeValid ? "text-slate-400" : "text-rose-400")}>
+                  {isChargeValid ? m.chargeHint : m.chargeTooHigh}
+                </span>
+              </div>
+
+              {isChargeValid && (
+                <div className="text-xs font-bold font-mono text-emerald-400 bg-emerald-500/5 border border-emerald-500/20 rounded-xl p-3">
+                  {m.payout(formatCurrencyByLocale(withdrawalAmount - chargeValue, completeModalWithdrawal.currency || 'XOF'))}
+                </div>
+              )}
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-300 block">{m.sentNote}</label>
+                <input
+                  type="text"
+                  value={completeNote}
+                  onChange={(e) => setCompleteNote(e.target.value)}
+                  placeholder={m.sentNotePlaceholder}
+                  className="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-primary-500"
+                />
+              </div>
+
+              <div className="flex space-x-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCompleteModalWithdrawal(null)}
+                  className="flex-1 py-3 bg-white/5 hover:bg-white/10 rounded-xl text-xs font-bold text-slate-300 transition"
+                >
+                  {t.common.cancel}
+                </button>
+                <button
+                  type="submit"
+                  disabled={completeWithdrawalMutation.isPending || !isChargeValid}
+                  className="flex-1 py-3 bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 disabled:cursor-not-allowed rounded-xl text-xs font-bold text-black transition shadow-lg shadow-emerald-500/20"
+                >
+                  {completeWithdrawalMutation.isPending ? m.completing : m.completeSubmit}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* REJECT WITHDRAWAL MODAL */}
+      {rejectModalWithdrawal && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
+          <div className="bg-[#0C1224] border border-white/10 rounded-3xl max-w-md w-full p-6 space-y-6 shadow-2xl animate-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between border-b border-white/5 pb-4">
+              <h3 className="text-base font-bold text-white">{m.rejectWithdrawalTitle}</h3>
+              <button onClick={() => setRejectModalWithdrawal(null)} className="text-slate-400 hover:text-white" aria-label={t.common.close}>
+                <X className="h-5 w-5" aria-hidden />
+              </button>
+            </div>
+
+            <p className="text-xs text-slate-300 bg-amber-500/10 border border-amber-500/20 rounded-xl p-3">
+              {m.rejectWithdrawalHint(formatCurrencyByLocale(rejectModalWithdrawal.amount, rejectModalWithdrawal.currency || 'XOF'))}
+            </p>
+
+            <form onSubmit={handleRejectWithdrawalSubmit} className="space-y-4">
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-300 block">{m.rejectReason}</label>
+                <input
+                  type="text"
+                  required
+                  value={rejectNote}
+                  onChange={(e) => setRejectNote(e.target.value)}
+                  placeholder={m.rejectWithdrawalPlaceholder}
+                  className="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-primary-500"
+                />
+              </div>
+
+              <div className="flex space-x-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setRejectModalWithdrawal(null)}
+                  className="flex-1 py-3 bg-white/5 hover:bg-white/10 rounded-xl text-xs font-bold text-slate-300 transition"
+                >
+                  {t.common.cancel}
+                </button>
+                <button
+                  type="submit"
+                  disabled={rejectWithdrawalMutation.isPending}
+                  className="flex-1 py-3 bg-rose-500 hover:bg-rose-600 rounded-xl text-xs font-bold text-white transition shadow-lg shadow-rose-500/20"
+                >
+                  {rejectWithdrawalMutation.isPending ? m.rejecting : m.rejectWithdrawalSubmit}
                 </button>
               </div>
             </form>
