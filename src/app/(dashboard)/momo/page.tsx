@@ -48,6 +48,7 @@ export default function MomoOperationsPage() {
 
   // Form states for Reject Deposit / Withdrawal
   const [rejectNote, setRejectNote] = useState<string>('');
+  const [withdrawalRejectNote, setWithdrawalRejectNote] = useState<string>('');
 
   // Form states for Complete Withdrawal
   const [withdrawalCharge, setWithdrawalCharge] = useState<string>('0');
@@ -85,21 +86,25 @@ export default function MomoOperationsPage() {
     mutationFn: ({ id, credited_amount, note }: { id: string; credited_amount: number; note?: string }) =>
       adminService.confirmMomoDeposit(id, { credited_amount, note }),
     onSuccess: () => {
+      toast.success(m.toastDepositConfirmed);
       setConfirmModalDeposit(null);
       setCreditedAmount('');
       setConfirmNote('');
       queryClient.invalidateQueries({ queryKey: ['momoAdminDeposits'] });
     },
+    onError: (err: any) => toast.error(apiErrorMessage(err)),
   });
 
   const rejectDepositMutation = useMutation({
     mutationFn: ({ id, note }: { id: string; note?: string }) =>
       adminService.rejectMomoDeposit(id, { note }),
     onSuccess: () => {
+      toast.success(m.toastDepositRejected);
       setRejectModalDeposit(null);
       setRejectNote('');
       queryClient.invalidateQueries({ queryKey: ['momoAdminDeposits'] });
     },
+    onError: (err: any) => toast.error(apiErrorMessage(err)),
   });
 
   const completeWithdrawalMutation = useMutation({
@@ -121,7 +126,7 @@ export default function MomoOperationsPage() {
     onSuccess: () => {
       toast.success(m.toastWithdrawalRejected);
       setRejectModalWithdrawal(null);
-      setRejectNote('');
+      setWithdrawalRejectNote('');
       queryClient.invalidateQueries({ queryKey: ['momoAdminWithdrawals'] });
     },
     onError: (err: any) => toast.error(apiErrorMessage(err)),
@@ -159,7 +164,7 @@ export default function MomoOperationsPage() {
 
   const openRejectWithdrawalModal = (w: any) => {
     setRejectModalWithdrawal(w);
-    setRejectNote('');
+    setWithdrawalRejectNote('');
   };
 
   const withdrawalAmount = Number(completeModalWithdrawal?.amount) || 0;
@@ -181,8 +186,13 @@ export default function MomoOperationsPage() {
     if (!rejectModalWithdrawal) return;
     rejectWithdrawalMutation.mutate({
       id: rejectModalWithdrawal.id,
-      note: rejectNote,
+      note: withdrawalRejectNote,
     });
+  };
+
+  const openRejectDepositModal = (dep: any) => {
+    setRejectModalDeposit(dep);
+    setRejectNote('');
   };
 
   const openConfirmModal = (dep: any) => {
@@ -461,7 +471,7 @@ export default function MomoOperationsPage() {
                                   {m.confirm}
                                 </button>
                                 <button
-                                  onClick={() => setRejectModalDeposit(dep)}
+                                  onClick={() => openRejectDepositModal(dep)}
                                   className="px-3 py-1.5 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-400 text-xs font-bold rounded-lg transition cursor-pointer"
                                 >
                                   {m.reject}
@@ -914,8 +924,8 @@ export default function MomoOperationsPage() {
                 <input
                   type="text"
                   required
-                  value={rejectNote}
-                  onChange={(e) => setRejectNote(e.target.value)}
+                  value={withdrawalRejectNote}
+                  onChange={(e) => setWithdrawalRejectNote(e.target.value)}
                   placeholder={m.rejectWithdrawalPlaceholder}
                   className="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-primary-500"
                 />

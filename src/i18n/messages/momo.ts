@@ -93,6 +93,8 @@ export const momo = defineMessages({
     toastCompleted: 'Retrait marqué comme envoyé.',
     toastWithdrawalRejected: 'Retrait rejeté, client remboursé.',
     toastActionFailed: 'L’opération a échoué.',
+    toastDepositConfirmed: 'Dépôt confirmé, compte du client crédité.',
+    toastDepositRejected: 'Déclaration de dépôt rejetée.',
   },
   en: {
     title: 'Mobile Money Operations',
@@ -186,5 +188,7 @@ export const momo = defineMessages({
     toastCompleted: 'Cash-out marked as sent.',
     toastWithdrawalRejected: 'Cash-out rejected and customer refunded.',
     toastActionFailed: 'The operation failed.',
+    toastDepositConfirmed: 'Deposit confirmed and customer credited.',
+    toastDepositRejected: 'Deposit claim rejected.',
   },
 });

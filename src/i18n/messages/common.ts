@@ -6,7 +6,7 @@ const STATUS_FR: Record<string, string> = {
   rejected: 'rejeté', failed: 'échoué', completed: 'terminé', confirmed: 'confirmé', processing: 'en cours',
   sent: 'envoyé', cancelled: 'annulé', canceled: 'annulé', expired: 'expiré', success: 'succès',
   active: 'actif', inactive: 'inactif', suspended: 'suspendu', invited: 'invité', none: 'aucun',
-  not_started: 'non commencé', refunded: 'remboursé', reversed: 'annulé',
+  not_started: 'non commencé', refunded: 'remboursé', reversed: 'contre-passé',
 };
 
 const STATUS_EN: Record<string, string> = {

@@ -2,6 +2,7 @@
 
 import React, { useRef } from 'react';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/i18n/I18nProvider';
 
 export interface NumberInputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value'> {
   value: string;
@@ -10,8 +11,7 @@ export interface NumberInputProps extends Omit<React.InputHTMLAttributes<HTMLInp
   error?: string;
 }
 
-const getLocaleSeparators = (): { group: string; decimal: string } => {
-  const locale = typeof navigator !== 'undefined' ? navigator.language : undefined;
+const getLocaleSeparators = (locale: string): { group: string; decimal: string } => {
   try {
     const formatter = new Intl.NumberFormat(locale);
     const parts = formatter.formatToParts(1000.1);
@@ -57,7 +57,8 @@ export const NumberInput: React.FC<NumberInputProps> = ({
   ...props
 }) => {
   const inputRef = useRef<HTMLInputElement>(null);
-  const separators = getLocaleSeparators();
+  const { intlLocale } = useI18n();
+  const separators = getLocaleSeparators(intlLocale);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const input = e.target;
