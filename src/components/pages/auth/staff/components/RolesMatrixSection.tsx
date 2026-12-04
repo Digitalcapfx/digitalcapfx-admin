@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { Shield, CheckCircle2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useT } from '@/i18n/I18nProvider';
 
 interface RolesMatrixSectionProps {
   rolesList: any[];
@@ -15,12 +16,14 @@ export function RolesMatrixSection({
   permissionsGroups,
   isLoading
 }: RolesMatrixSectionProps) {
+  const { matrix: m, form } = useT().staff;
+  const t_activeRules = form.activeRules;
   const [selectedRoleKey, setSelectedRoleKey] = useState<string | null>(rolesList[0]?.role || rolesList[0]?.name || null);
 
   if (isLoading) {
     return (
       <div className="bg-[#0C1224] border border-white/5 rounded-3xl p-12 text-center text-xs text-slate-400 animate-pulse font-sans">
-        Loading platform roles & permission catalogue...
+        {m.loading}
       </div>
     );
   }
@@ -42,10 +45,10 @@ export function RolesMatrixSection({
           <div>
             <h4 className="font-bold text-sm text-white flex items-center space-x-2">
               <Shield className="h-4 w-4 text-primary-400" />
-              <span>Platform Roles ({rolesList.length})</span>
+              <span>{m.roles(rolesList.length)}</span>
             </h4>
             <p className="text-xs text-slate-400 mt-0.5">
-              Click a role to inspect its permissions matrix in the catalogue below.
+              {m.rolesHint}
             </p>
           </div>
         </div>
@@ -78,7 +81,7 @@ export function RolesMatrixSection({
                         {isSelected && <CheckCircle2 className="h-4 w-4 text-primary-400 shrink-0" />}
                       </h4>
                       <span className="text-[9px] text-slate-500 font-mono tracking-wider block mt-0.5 uppercase font-bold">
-                        Key: {roleKey}
+                        {m.key(roleKey)}
                       </span>
                     </div>
 
@@ -86,7 +89,7 @@ export function RolesMatrixSection({
                       "text-[9px] font-extrabold uppercase px-2 py-0.5 rounded-full border font-mono tracking-wider shrink-0",
                       assignable ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400" : "bg-rose-500/10 border-rose-500/20 text-rose-400"
                     )}>
-                      {assignable ? 'ASSIGNABLE' : 'SYSTEM ROOT'}
+                      {assignable ? m.assignable : m.systemRoot}
                     </span>
                   </div>
 
@@ -98,8 +101,8 @@ export function RolesMatrixSection({
                 </div>
 
                 <div className="pt-2 border-t border-white/5 flex items-center justify-between text-[10px] text-slate-400 font-mono">
-                  <span>{permissions.length} granted rules</span>
-                  <span className="text-primary-400 font-bold hover:underline">Inspect Matrix →</span>
+                  <span>{m.grantedRules(permissions.length)}</span>
+                  <span className="text-primary-400 font-bold hover:underline">{m.inspect}</span>
                 </div>
               </div>
             );
@@ -115,7 +118,7 @@ export function RolesMatrixSection({
               <Shield className="h-6 w-6 text-primary-400 shrink-0" />
               <div>
                 <h4 className="font-bold text-sm text-white">
-                  Permission Matrix: <span className="text-primary-300">{selectedRoleObj.label || selectedRoleObj.role}</span>
+                  {m.matrixOf} <span className="text-primary-300">{selectedRoleObj.label || selectedRoleObj.role}</span>
                 </h4>
                 <p className="text-xs text-slate-400 mt-0.5">
                   {selectedRoleObj.description}
@@ -124,7 +127,7 @@ export function RolesMatrixSection({
             </div>
 
             <span className="text-xs font-mono font-bold text-primary-400 bg-primary-500/10 border border-primary-500/20 px-3 py-1 rounded-full shrink-0">
-              {activePermissions.length} Active Rules
+              {t_activeRules(activePermissions.length)}
             </span>
           </div>
 
@@ -161,7 +164,7 @@ export function RolesMatrixSection({
                           ? "bg-primary-500/10 border-primary-500/20 text-primary-300"
                           : "bg-white/5 border-white/10 text-slate-500"
                       )}>
-                        {isWildcardGranted ? 'ALL GRANTED' : `${grantedCount}/${permissions.length} GRANTED`}
+                        {isWildcardGranted ? m.allGranted : m.grantedCount(grantedCount, permissions.length)}
                       </span>
                     </div>
                     {description && (
@@ -203,7 +206,7 @@ export function RolesMatrixSection({
                               "text-[9px] font-bold font-mono px-2 py-0.5 rounded shrink-0 uppercase",
                               isGranted ? "bg-emerald-500/20 text-emerald-300" : "bg-white/5 text-slate-500"
                             )}>
-                              {isGranted ? 'Granted' : 'Denied'}
+                              {isGranted ? m.granted : m.denied}
                             </span>
                           </div>
                         );

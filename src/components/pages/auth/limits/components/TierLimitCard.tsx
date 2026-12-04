@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { NumberInput } from '@/components/ui/NumberInput';
 import { ConfirmModal } from '@/components/shared/ConfirmModal';
 import { formatCurrencyByLocale, formatValueByLocale, cn } from '@/lib/utils';
-import { ShieldAlert } from 'lucide-react';
+import { useT } from '@/i18n/I18nProvider';
 
 interface TierLimitCardProps {
   limitDetails: any;
@@ -18,6 +18,8 @@ export function TierLimitCard({
   onSaveLimits,
   isSaving
 }: TierLimitCardProps) {
+  const t = useT();
+  const l = t.limits;
   const tier = limitDetails.tier || 'tier';
   const isBiz = String(tier).toLowerCase() === 'business';
 
@@ -66,12 +68,12 @@ export function TierLimitCard({
         {/* Tier Card Header */}
         <div className="flex justify-between items-center border-b border-white/5 pb-3">
           <div className="flex items-center space-x-2">
-            <h4 className="font-satoshi font-extrabold text-base text-white capitalize">{tier} Tier</h4>
+            <h4 className="font-satoshi font-extrabold text-base text-white capitalize">{l.tierName(tier)}</h4>
             <span className={cn(
               "text-[9px] font-extrabold uppercase px-2.5 py-0.5 rounded-full border font-mono tracking-wider",
               isBiz ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400" : "bg-primary-500/10 border-primary-500/20 text-primary-400"
             )}>
-              {isBiz ? 'BUSINESS' : 'INDIVIDUAL'}
+              {isBiz ? l.business : l.individual}
             </span>
           </div>
 
@@ -80,7 +82,7 @@ export function TierLimitCard({
               onClick={handleStartEdit}
               className="text-xs font-bold text-primary-400 hover:text-primary-300 hover:underline cursor-pointer"
             >
-              Edit Thresholds
+              {l.edit}
             </button>
           )}
         </div>
@@ -89,27 +91,27 @@ export function TierLimitCard({
         {isEditing ? (
           <div className="space-y-4">
             <NumberInput 
-              label="Daily Withdrawal Limit ($ USD)" 
+              label={l.dailyWithdrawalInput} 
               value={dailyWithdrawal}
               onChange={(val) => setDailyWithdrawal(val)}
             />
             <NumberInput 
-              label="Per-Transaction Max Limit ($ USD)" 
+              label={l.perTxInput} 
               value={perTx}
               onChange={(val) => setPerTx(val)}
             />
             <NumberInput 
-              label="Monthly Volume Cap ($ USD)" 
+              label={l.monthlyInput} 
               value={monthlyVol}
               onChange={(val) => setMonthlyVol(val)}
             />
             <NumberInput 
-              label="Maximum Account Balance Cap ($ USD)" 
+              label={l.maxBalanceInput} 
               value={maxHold}
               onChange={(val) => setMaxHold(val)}
             />
             <NumberInput 
-              label="Daily Transaction Count Cap" 
+              label={l.dailyCountInput} 
               value={dailyCount}
               onChange={(val) => setDailyCount(val)}
             />
@@ -121,51 +123,51 @@ export function TierLimitCard({
                 onClick={() => setIsEditing(false)}
                 disabled={isSaving}
               >
-                Cancel
+                {t.common.cancel}
               </Button>
               <Button 
                 size="small" 
                 onClick={() => setIsConfirmingSave(true)}
                 isLoading={isSaving}
               >
-                Save Limits
+                {l.save}
               </Button>
             </div>
           </div>
         ) : (
           <div className="space-y-3 text-xs divide-y divide-white/[0.03]">
             <div className="flex justify-between items-center py-2">
-              <span className="text-slate-400">Daily Withdrawal Cap</span>
+              <span className="text-slate-400">{l.dailyWithdrawal}</span>
               <span className="font-mono font-bold text-white">
                 {formatCurrencyByLocale(rawDailyWithdrawal, 'USD')}
               </span>
             </div>
 
             <div className="flex justify-between items-center py-2">
-              <span className="text-slate-400">Per-Transaction Max Limit</span>
+              <span className="text-slate-400">{l.perTx}</span>
               <span className="font-mono font-bold text-white">
                 {formatCurrencyByLocale(rawPerTx, 'USD')}
               </span>
             </div>
 
             <div className="flex justify-between items-center py-2">
-              <span className="text-slate-400">Monthly Volume Cap</span>
+              <span className="text-slate-400">{l.monthly}</span>
               <span className="font-mono font-bold text-white">
                 {formatCurrencyByLocale(rawMonthlyVol, 'USD')}
               </span>
             </div>
 
             <div className="flex justify-between items-center py-2">
-              <span className="text-slate-400">Max Account Holding Cap</span>
+              <span className="text-slate-400">{l.maxBalance}</span>
               <span className="font-mono font-bold text-white">
                 {formatCurrencyByLocale(rawMaxHold, 'USD')}
               </span>
             </div>
 
             <div className="flex justify-between items-center py-2">
-              <span className="text-slate-400">Daily Transaction Count Cap</span>
+              <span className="text-slate-400">{l.dailyCount}</span>
               <span className="font-mono font-bold text-white">
-                {formatValueByLocale(rawDailyCount)} txs/day
+                {formatValueByLocale(rawDailyCount)} {l.perDay}
               </span>
             </div>
           </div>
@@ -178,10 +180,10 @@ export function TierLimitCard({
           open={isConfirmingSave}
           onClose={() => setIsConfirmingSave(false)}
           onConfirm={handleExecuteSave}
-          title={`Update ${tier.toUpperCase()} Tier Limits`}
-          description={`Are you sure you want to update platform default limits for ${tier} tier accounts? All users inheriting tier defaults will be immediately subject to these updated limits.`}
+          title={l.confirmTitle(tier.toUpperCase())}
+          description={l.confirmDesc(tier)}
           variant="warning"
-          confirmText="Confirm Tier Update"
+          confirmText={l.confirm}
           isLoading={isSaving}
         />
       )}

@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Button } from '@/components/ui/Button';
 import { AlertTriangle, Info, CheckCircle2, ShieldAlert } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useT } from '@/i18n/I18nProvider';
 
 interface ConfirmModalProps {
   open: boolean;
@@ -24,11 +25,12 @@ export function ConfirmModal({
   onConfirm,
   title,
   description,
-  confirmText = 'Confirm',
-  cancelText = 'Cancel',
+  confirmText,
+  cancelText,
   variant = 'primary',
   isLoading = false
 }: ConfirmModalProps) {
+  const t = useT();
   const getIcon = () => {
     switch (variant) {
       case 'danger':
@@ -81,7 +83,7 @@ export function ConfirmModal({
             disabled={isLoading}
             className="text-xs"
           >
-            {cancelText}
+            {cancelText ?? t.common.cancel}
           </Button>
 
           <Button
@@ -95,7 +97,7 @@ export function ConfirmModal({
               variant === 'success' && "bg-emerald-600 hover:bg-emerald-500 text-white"
             )}
           >
-            {confirmText}
+            {confirmText ?? t.common.confirm}
           </Button>
         </div>
       </DialogContent>

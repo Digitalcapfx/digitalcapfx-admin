@@ -6,6 +6,7 @@ import { adminService, CurrencyRatePayload } from '@/services/admin.service';
 import { RefreshCw, Activity } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/i18n/I18nProvider';
 
 // Modular Sub-components
 import { OverviewMetrics } from './components/OverviewMetrics';
@@ -17,6 +18,8 @@ import { CurrencyRateEditModal } from './components/CurrencyRateEditModal';
 
 export default function OverviewTab() {
   const queryClient = useQueryClient();
+  const { t, intlLocale } = useI18n();
+  const o = t.overview;
 
   // Active Review & Edit State
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
@@ -49,12 +52,12 @@ export default function OverviewTab() {
     mutationFn: (payload: { currency: string; data: CurrencyRatePayload }) =>
       adminService.setCurrencyRate(payload.currency, payload.data),
     onSuccess: () => {
-      toast.success('Base currency exchange rates updated!');
+      toast.success(o.toast.ratesUpdated);
       setEditingCurrencyRate(null);
       queryClient.invalidateQueries({ queryKey: ['adminCurrencyRates'] });
     },
     onError: (err: any) => {
-      const msg = err.response?.data?.error?.message || 'Failed to update currency rates.';
+      const msg = err.response?.data?.error?.message || o.toast.ratesFailed;
       toast.error(msg);
     }
   });
@@ -62,14 +65,14 @@ export default function OverviewTab() {
   const approveKycMutation = useMutation({
     mutationFn: (id: string) => adminService.approveKYC(id),
     onSuccess: () => {
-      toast.success('KYC/KYB manual verification approved!');
+      toast.success(o.toast.kycApproved);
       queryClient.invalidateQueries({ queryKey: ['adminPendingKYC'] });
       queryClient.invalidateQueries({ queryKey: ['adminStats'] });
       queryClient.invalidateQueries({ queryKey: ['adminKYCDetail', selectedUserId] });
       setSelectedUserId(null);
     },
     onError: (err: any) => {
-      const msg = err.response?.data?.error?.message || 'Failed to approve KYC.';
+      const msg = err.response?.data?.error?.message || o.toast.kycApproveFailed;
       toast.error(msg);
     }
   });
@@ -77,13 +80,13 @@ export default function OverviewTab() {
   const rejectKycMutation = useMutation({
     mutationFn: (payload: { id: string; reason: string }) => adminService.rejectKYC(payload.id, payload.reason),
     onSuccess: () => {
-      toast.success('KYC verification rejected.');
+      toast.success(o.toast.kycRejected);
       setSelectedUserId(null);
       queryClient.invalidateQueries({ queryKey: ['adminPendingKYC'] });
       queryClient.invalidateQueries({ queryKey: ['adminStats'] });
     },
     onError: (err: any) => {
-      const msg = err.response?.data?.error?.message || 'Failed to reject KYC.';
+      const msg = err.response?.data?.error?.message || o.toast.kycRejectFailed;
       toast.error(msg);
     }
   });
@@ -112,17 +115,17 @@ export default function OverviewTab() {
         <div>
           <h3 className="font-satoshi font-black text-lg text-white flex items-center space-x-2">
             <Activity className="h-5 w-5 text-primary-400" />
-            <span>Console Executive Dashboard</span>
+            <span>{o.title}</span>
           </h3>
           <p className="text-xs text-slate-400 mt-1">
-            Real-time platform overview, recent KYC verification queue, and daily exchange rate controls.
+            {o.subtitle}
           </p>
         </div>
 
         <div className="flex items-center space-x-3">
           {updatedAt && (
             <span className="text-[10px] text-slate-500 font-mono hidden md:inline-block">
-              Updated {new Date(updatedAt).toLocaleTimeString()}
+              {o.updated(new Date(updatedAt).toLocaleTimeString(intlLocale))}
             </span>
           )}
 
@@ -136,7 +139,7 @@ export default function OverviewTab() {
             className="inline-flex items-center space-x-2 px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition cursor-pointer select-none"
           >
             <RefreshCw className={cn("h-3.5 w-3.5", (statsQuery.isFetching || pendingKycQuery.isFetching || currencyRatesQuery.isFetching) && "animate-spin text-primary-400")} />
-            <span>Refresh Workspace</span>
+            <span>{o.refresh}</span>
           </button>
         </div>
       </div>

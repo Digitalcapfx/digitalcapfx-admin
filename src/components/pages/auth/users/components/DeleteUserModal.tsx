@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { AlertTriangle, Trash2 } from 'lucide-react';
+import { useT } from '@/i18n/I18nProvider';
 
 interface DeleteUserModalProps {
   open: boolean;
@@ -27,6 +28,8 @@ export function DeleteUserModal({
   isLoading = false,
 }: DeleteUserModalProps) {
   const [keyword, setKeyword] = useState('');
+  const t = useT();
+  const d = t.users.deleteModal;
 
   // Reset keyword whenever modal visibility changes
   useEffect(() => {
@@ -37,8 +40,8 @@ export function DeleteUserModal({
 
   if (!user) return null;
 
-  const userName = user.name || user.email || 'this user';
-  const isKeywordValid = keyword.trim().toUpperCase() === 'DELETE';
+  const userName = user.name || user.email || d.thisUser;
+  const isKeywordValid = keyword.trim().toUpperCase() === d.keyword;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,16 +60,16 @@ export function DeleteUserModal({
             </div>
             <div>
               <DialogTitle className="text-base font-bold text-white leading-tight">
-                Delete User Account
+                {d.title}
               </DialogTitle>
               <span className="text-[11px] font-mono text-rose-400 font-bold block mt-0.5">
-                DANGER: IRREVERSIBLE ACTION
+                {d.danger}
               </span>
             </div>
           </div>
 
           <DialogDescription className="text-xs text-slate-300 leading-relaxed pt-2">
-            You are about to permanently delete <strong className="text-white">{userName}</strong> ({user.id}).
+            {d.intro} <strong className="text-white">{userName}</strong> ({user.id}).
           </DialogDescription>
         </DialogHeader>
 
@@ -74,14 +77,12 @@ export function DeleteUserModal({
         <div className="bg-rose-500/5 border border-rose-500/15 rounded-2xl p-4 text-xs space-y-2 text-slate-300">
           <div className="flex items-center space-x-1.5 text-rose-400 font-bold text-[11px] uppercase tracking-wider font-mono">
             <AlertTriangle className="h-4 w-4 shrink-0" />
-            <span>This will hard-delete:</span>
+            <span>{d.willDelete}</span>
           </div>
           <ul className="list-disc list-inside space-y-1 text-[11px] text-slate-400 pl-1">
-            <li>User account profile and authentication details</li>
-            <li>All fiat ledger accounts, balances & deposit routing</li>
-            <li>On-chain WaaS and CaaS smart contract wallets</li>
-            <li>KYC compliance documents, selfies, and verification history</li>
-            <li>All transaction logs, swap records, and activity audit trails</li>
+            {d.items.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
           </ul>
         </div>
 
@@ -89,12 +90,12 @@ export function DeleteUserModal({
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
             <label className="text-xs font-semibold text-slate-300 block">
-              To confirm deletion, type <span className="font-mono text-rose-400 font-bold bg-rose-500/10 px-1.5 py-0.5 rounded border border-rose-500/20">DELETE</span> in the field below:
+              {d.typeBefore} <span className="font-mono text-rose-400 font-bold bg-rose-500/10 px-1.5 py-0.5 rounded border border-rose-500/20">{d.keyword}</span> {d.typeAfter}
             </label>
             <Input
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
-              placeholder="Type DELETE to confirm"
+              placeholder={d.placeholder}
               autoFocus
               className="font-mono text-sm tracking-wider border-rose-500/30 focus:border-rose-500"
             />
@@ -109,7 +110,7 @@ export function DeleteUserModal({
               disabled={isLoading}
               className="text-xs"
             >
-              Cancel
+              {t.common.cancel}
             </Button>
 
             <Button
@@ -120,7 +121,7 @@ export function DeleteUserModal({
               isLoading={isLoading}
               className="text-xs font-bold px-4 bg-rose-600 hover:bg-rose-700 text-white"
             >
-              Permanently Delete User
+              {d.submit}
             </Button>
           </div>
         </form>

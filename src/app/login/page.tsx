@@ -7,10 +7,12 @@ import LoginPage from '@/components/pages/auth/login/LoginPage';
 import { useQuery } from '@tanstack/react-query';
 import { adminService } from '@/services/admin.service';
 import { Loader2 } from 'lucide-react';
+import { useT } from '@/i18n/I18nProvider';
 
 export default function LoginPageContainer() {
   const router = useRouter();
   const { isLoggedIn, setIsLoggedIn, logout } = useAdminStore();
+  const t = useT();
 
   const authCheckQuery = useQuery({
     queryKey: ['authCheck'],
@@ -40,7 +42,7 @@ export default function LoginPageContainer() {
     return (
       <div className="min-h-screen bg-[#050816] flex flex-col items-center justify-center space-y-4">
         <Loader2 className="h-8 w-8 text-primary-500 animate-spin" />
-        <p className="text-slate-400 text-xs font-mono">Verifying secure console session...</p>
+        <p className="text-slate-400 text-xs font-mono">{t.shell.login.verifying}</p>
       </div>
     );
   }

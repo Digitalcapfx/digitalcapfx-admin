@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminService, StaffInviteRequest, UpdateStaffRequest } from '@/services/admin.service';
 import { toast } from 'sonner';
+import { useT } from '@/i18n/I18nProvider';
 
 // Modular Components
 import { StaffHeader } from './components/StaffHeader';
@@ -15,6 +16,8 @@ import { DepartmentsSection } from './components/DepartmentsSection';
 
 export default function StaffTab() {
   const queryClient = useQueryClient();
+  const t = useT();
+  const tt = t.staff.toast;
 
   const [activeTab, setActiveTab] = useState<'members' | 'departments' | 'matrix'>('members');
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
@@ -51,12 +54,12 @@ export default function StaffTab() {
   const inviteStaffMutation = useMutation({
     mutationFn: (payload: StaffInviteRequest) => adminService.inviteStaff(payload),
     onSuccess: () => {
-      toast.success('Staff invitation dispatched via email.');
+      toast.success(tt.invited);
       setIsInviteModalOpen(false);
       queryClient.invalidateQueries({ queryKey: ['adminStaff'] });
     },
     onError: (err: any) => {
-      const msg = err.response?.data?.error?.message || 'Failed to invite staff member.';
+      const msg = err.response?.data?.error?.message || tt.inviteFailed;
       toast.error(msg);
     }
   });
@@ -64,12 +67,12 @@ export default function StaffTab() {
   const updateStaffMutation = useMutation({
     mutationFn: (payload: { id: string; req: UpdateStaffRequest }) => adminService.updateStaff(payload.id, payload.req),
     onSuccess: () => {
-      toast.success('Staff RBAC permissions updated successfully.');
+      toast.success(tt.updated);
       setEditingStaffId(null);
       queryClient.invalidateQueries({ queryKey: ['adminStaff'] });
     },
     onError: (err: any) => {
-      const msg = err.response?.data?.error?.message || 'Failed to update staff permissions.';
+      const msg = err.response?.data?.error?.message || tt.updateFailed;
       toast.error(msg);
     }
   });
@@ -77,73 +80,73 @@ export default function StaffTab() {
   const disableStaffMutation = useMutation({
     mutationFn: (id: string) => adminService.disableStaff(id),
     onSuccess: () => {
-      toast.success('Staff member account suspended.');
+      toast.success(tt.suspended);
       queryClient.invalidateQueries({ queryKey: ['adminStaff'] });
     },
-    onError: () => toast.error('Failed to suspend staff account.')
+    onError: () => toast.error(tt.suspendFailed)
   });
 
   const enableStaffMutation = useMutation({
     mutationFn: (id: string) => adminService.enableStaff(id),
     onSuccess: () => {
-      toast.success('Staff member account reactivated.');
+      toast.success(tt.reactivated);
       queryClient.invalidateQueries({ queryKey: ['adminStaff'] });
     },
-    onError: () => toast.error('Failed to reactivate staff account.')
+    onError: () => toast.error(tt.reactivateFailed)
   });
 
   const removeStaffMutation = useMutation({
     mutationFn: (id: string) => adminService.removeStaff(id),
     onSuccess: () => {
-      toast.success('Staff member account removed.');
+      toast.success(tt.removed);
       queryClient.invalidateQueries({ queryKey: ['adminStaff'] });
     },
-    onError: () => toast.error('Failed to remove staff account.')
+    onError: () => toast.error(tt.removeFailed)
   });
 
   const resendInviteMutation = useMutation({
     mutationFn: (id: string) => adminService.resendStaffInvite(id),
     onSuccess: () => {
-      toast.success('Staff invitation email resent.');
+      toast.success(tt.resent);
     },
-    onError: () => toast.error('Failed to resend staff invitation.')
+    onError: () => toast.error(tt.resendFailed)
   });
 
   const revokeInviteMutation = useMutation({
     mutationFn: (id: string) => adminService.revokeStaffInvite(id),
     onSuccess: () => {
-      toast.success('Staff invitation revoked.');
+      toast.success(tt.revoked);
       queryClient.invalidateQueries({ queryKey: ['adminStaff'] });
     },
-    onError: () => toast.error('Failed to revoke staff invitation.')
+    onError: () => toast.error(tt.revokeFailed)
   });
 
   // Department Mutations
   const createDepartmentMutation = useMutation({
     mutationFn: (payload: { name: string; description?: string }) => adminService.createDepartment(payload),
     onSuccess: () => {
-      toast.success('Department created successfully.');
+      toast.success(tt.deptCreated);
       queryClient.invalidateQueries({ queryKey: ['adminDepartments'] });
     },
-    onError: () => toast.error('Failed to create department.')
+    onError: () => toast.error(tt.deptCreateFailed)
   });
 
   const updateDepartmentMutation = useMutation({
     mutationFn: (payload: { id: string; req: { name?: string; description?: string } }) => adminService.updateDepartment(payload.id, payload.req),
     onSuccess: () => {
-      toast.success('Department updated successfully.');
+      toast.success(tt.deptUpdated);
       queryClient.invalidateQueries({ queryKey: ['adminDepartments'] });
     },
-    onError: () => toast.error('Failed to update department.')
+    onError: () => toast.error(tt.deptUpdateFailed)
   });
 
   const deleteDepartmentMutation = useMutation({
     mutationFn: (id: string) => adminService.deleteDepartment(id),
     onSuccess: () => {
-      toast.success('Department deleted successfully.');
+      toast.success(tt.deptDeleted);
       queryClient.invalidateQueries({ queryKey: ['adminDepartments'] });
     },
-    onError: () => toast.error('Failed to delete department.')
+    onError: () => toast.error(tt.deptDeleteFailed)
   });
 
   // Resolve Data Arrays
@@ -178,7 +181,7 @@ export default function StaffTab() {
               : 'border-transparent text-slate-400 hover:text-slate-200'
           }`}
         >
-          Team Members ({staffList.length})
+          {t.staff.tabs.members(staffList.length)}
         </button>
 
         <button
@@ -189,7 +192,7 @@ export default function StaffTab() {
               : 'border-transparent text-slate-400 hover:text-slate-200'
           }`}
         >
-          Departments ({departmentsList.length})
+          {t.staff.tabs.departments(departmentsList.length)}
         </button>
 
         <button
@@ -200,7 +203,7 @@ export default function StaffTab() {
               : 'border-transparent text-slate-400 hover:text-slate-200'
           }`}
         >
-          Roles & Permissions Matrix
+          {t.staff.tabs.matrix}
         </button>
       </div>
 

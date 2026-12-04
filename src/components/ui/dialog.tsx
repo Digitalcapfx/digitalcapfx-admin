@@ -4,6 +4,11 @@ import * as React from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { useT } from '@/i18n/I18nProvider'
+
+function CloseLabel() {
+  return <>{useT().common.close}</>
+}
 
 const Dialog = DialogPrimitive.Root
 const DialogTrigger = DialogPrimitive.Trigger
@@ -42,7 +47,7 @@ const DialogContent = React.forwardRef<
       {children}
       <DialogPrimitive.Close className="absolute right-6 top-6 rounded-lg opacity-70 transition-opacity hover:opacity-100 focus:outline-none text-slate-500 hover:text-white cursor-pointer select-none">
         <X className="h-4.5 w-4.5" />
-        <span className="sr-only">Close</span>
+        <span className="sr-only"><CloseLabel /></span>
       </DialogPrimitive.Close>
     </DialogPrimitive.Content>
   </DialogPortal>

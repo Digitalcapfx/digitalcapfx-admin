@@ -7,6 +7,7 @@ import { FilePreviewDialog } from '@/components/ui/FilePreviewDialog';
 import { ConfirmModal } from '@/components/shared/ConfirmModal';
 import { Shield, Loader2, FileText, Building2, Eye, ShieldAlert, ExternalLink } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/i18n/I18nProvider';
 
 export interface KycReviewModalProps {
   selectedUserId: string | null;
@@ -35,6 +36,8 @@ export function KycReviewModal({
   isApprovePending,
   isRejectPending
 }: KycReviewModalProps) {
+  const { t, intlLocale } = useI18n();
+  const r = t.kyc.review;
   const [detailTab, setDetailTab] = useState<'intake' | 'company' | 'documents'>('intake');
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [rejectionReason, setRejectionReason] = useState('');
@@ -109,7 +112,7 @@ export function KycReviewModal({
 
   // Helper for document titles
   const formatDocTitle = (raw: string) => {
-    if (!raw) return 'Document Attachment';
+    if (!raw) return r.docFallback;
     return raw
       .replace(/([-_])/g, ' ')
       .split(' ')
@@ -141,18 +144,18 @@ export function KycReviewModal({
             </div>
             <div>
               <div className="flex items-center space-x-2">
-                <h3 className="text-base font-bold text-white">KYC Verification Audit</h3>
+                <h3 className="text-base font-bold text-white">{r.title}</h3>
                 {hasAccountType && (
                   <span className={cn(
                     "text-[9px] font-extrabold uppercase px-2 py-0.5 rounded-full border font-mono tracking-wider",
                     isBiz ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400" : "bg-primary-500/10 border-primary-500/20 text-primary-400"
                   )}>
-                    {isBiz ? 'BUSINESS KYB' : 'INDIVIDUAL KYC'}
+                    {isBiz ? r.business : r.individual}
                   </span>
                 )}
               </div>
               <p className="text-xs text-slate-400 font-mono mt-0.5">
-                User Reference: {selectedUserId}
+                {r.userRef(selectedUserId)}
               </p>
             </div>
           </div>
@@ -160,6 +163,7 @@ export function KycReviewModal({
           <button
             onClick={onClose}
             className="text-slate-400 hover:text-white p-2 rounded-xl bg-white/5 hover:bg-white/10 transition cursor-pointer"
+            aria-label={r.closeLabel}
           >
             ✕
           </button>
@@ -175,7 +179,7 @@ export function KycReviewModal({
             )}
           >
             <FileText className="h-3.5 w-3.5" />
-            <span>Intake Data</span>
+            <span>{r.tabIntake}</span>
           </button>
 
           {isBiz && (
@@ -187,7 +191,7 @@ export function KycReviewModal({
               )}
             >
               <Building2 className="h-3.5 w-3.5" />
-              <span>Company Profile</span>
+              <span>{r.tabCompany}</span>
             </button>
           )}
 
@@ -199,7 +203,7 @@ export function KycReviewModal({
             )}
           >
             <Eye className="h-3.5 w-3.5" />
-            <span>Submitted Files ({docsList.length})</span>
+            <span>{r.tabFiles(docsList.length)}</span>
           </button>
         </div>
 
@@ -208,7 +212,7 @@ export function KycReviewModal({
           {isLoading ? (
             <div className="py-20 text-center text-xs text-slate-400 animate-pulse space-y-2">
               <Loader2 className="h-8 w-8 text-primary-400 animate-spin mx-auto" />
-              <span>Fetching verification payload from secure vault...</span>
+              <span>{r.loading}</span>
             </div>
           ) : (
             <>
@@ -217,39 +221,39 @@ export function KycReviewModal({
                 <div className="space-y-6">
                   {/* 1. Personal / Representative Info */}
                   <div className="space-y-2">
-                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block font-mono">Personal & Representative Attributes</span>
+                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block font-mono">{r.personal}</span>
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 text-xs bg-black/30 p-4 rounded-2xl border border-white/5">
                       {fullName && (
                         <div>
-                          <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">Legal Full Name</span>
+                          <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">{r.legalName}</span>
                           <span className="font-bold text-white text-sm">{fullName}</span>
                         </div>
                       )}
 
                       {dob && (
                         <div>
-                          <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">Date of Birth</span>
-                          <span className="font-semibold text-slate-200">{new Date(dob).toLocaleDateString()}</span>
+                          <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">{r.dob}</span>
+                          <span className="font-semibold text-slate-200">{new Date(dob).toLocaleDateString(intlLocale)}</span>
                         </div>
                       )}
 
                       {nationality && (
                         <div>
-                          <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">Nationality / Country</span>
+                          <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">{r.nationality}</span>
                           <span className="font-semibold text-slate-200">{nationality}</span>
                         </div>
                       )}
 
                       {bvnTaxId && (
                         <div>
-                          <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">BVN / Tax ID / SSN / NIN</span>
+                          <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">{r.taxId}</span>
                           <span className="font-semibold font-mono text-slate-200">{bvnTaxId}</span>
                         </div>
                       )}
 
                       {occupation && (
                         <div>
-                          <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">Occupation / Role</span>
+                          <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">{r.occupation}</span>
                           <span className="font-semibold text-slate-200">{occupation}</span>
                         </div>
                       )}
@@ -259,46 +263,46 @@ export function KycReviewModal({
                   {/* 2. Registered Physical Address */}
                   {(addressLine1 || city || state || country) && (
                     <div className="space-y-2">
-                      <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block font-mono">Registered Physical Address</span>
+                      <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block font-mono">{r.address}</span>
                       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 text-xs bg-black/30 p-4 rounded-2xl border border-white/5">
                         {addressLine1 && (
                           <div>
-                            <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">Address Line 1</span>
+                            <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">{r.address1}</span>
                             <span className="font-semibold text-slate-200">{addressLine1}</span>
                           </div>
                         )}
 
                         {addressLine2 && (
                           <div>
-                            <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">Address Line 2</span>
+                            <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">{r.address2}</span>
                             <span className="font-semibold text-slate-200">{addressLine2}</span>
                           </div>
                         )}
 
                         {city && (
                           <div>
-                            <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">City</span>
+                            <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">{r.city}</span>
                             <span className="font-semibold text-slate-200">{city}</span>
                           </div>
                         )}
 
                         {state && (
                           <div>
-                            <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">State / Province</span>
+                            <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">{r.state}</span>
                             <span className="font-semibold text-slate-200">{state}</span>
                           </div>
                         )}
 
                         {postalCode && (
                           <div>
-                            <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">Postal Code</span>
+                            <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">{r.postalCode}</span>
                             <span className="font-semibold font-mono text-slate-200">{postalCode}</span>
                           </div>
                         )}
 
                         {country && (
                           <div>
-                            <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">Country</span>
+                            <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">{r.country}</span>
                             <span className="font-semibold text-slate-200">{country}</span>
                           </div>
                         )}
@@ -309,27 +313,27 @@ export function KycReviewModal({
                   {/* 3. Financial & Trading Attributes */}
                   {(sourceOfFunds || purposeOfAccount || isImporter !== undefined) && (
                     <div className="space-y-2">
-                      <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block font-mono">Financial & Trading Profile</span>
+                      <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block font-mono">{r.financial}</span>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs bg-black/30 p-4 rounded-2xl border border-white/5">
                         {sourceOfFunds && (
                           <div>
-                            <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">Source of Funds</span>
+                            <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">{r.sourceOfFunds}</span>
                             <span className="font-semibold text-slate-200">{sourceOfFunds}</span>
                           </div>
                         )}
 
                         {purposeOfAccount && (
                           <div>
-                            <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">Purpose of Account</span>
+                            <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">{r.purpose}</span>
                             <span className="font-semibold text-slate-200">{purposeOfAccount}</span>
                           </div>
                         )}
 
                         {isImporter !== undefined && (
                           <div>
-                            <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">Is Importer?</span>
+                            <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">{r.isImporter}</span>
                             <span className={cn("font-bold text-xs px-2 py-0.5 rounded font-mono inline-block mt-0.5", isImporter ? "bg-amber-500/10 text-amber-400 border border-amber-500/20" : "bg-white/5 text-slate-400")}>
-                              {isImporter ? 'YES (Importer)' : 'NO'}
+                              {isImporter ? r.importerYes : r.importerNo}
                             </span>
                           </div>
                         )}
@@ -340,18 +344,18 @@ export function KycReviewModal({
                   {/* 4. Contact Details */}
                   {(contactEmail || contactPhone) && (
                     <div className="space-y-2">
-                      <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block font-mono">Primary Contact Details</span>
+                      <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block font-mono">{r.contact}</span>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs bg-black/30 p-4 rounded-2xl border border-white/5">
                         {contactEmail && (
                           <div>
-                            <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">Contact Email</span>
+                            <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">{r.contactEmail}</span>
                             <span className="font-semibold text-slate-200">{contactEmail}</span>
                           </div>
                         )}
 
                         {contactPhone && (
                           <div>
-                            <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">Contact Phone</span>
+                            <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">{r.contactPhone}</span>
                             <span className="font-semibold font-mono text-slate-200">{contactPhone}</span>
                           </div>
                         )}
@@ -362,21 +366,21 @@ export function KycReviewModal({
                   {/* 5. Counterparties */}
                   {counterpartiesList.length > 0 && (
                     <div className="space-y-2">
-                      <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block font-mono">Top Trading Counterparties ({counterpartiesList.length})</span>
+                      <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block font-mono">{r.counterparties(counterpartiesList.length)}</span>
                       <div className="space-y-2">
                         {counterpartiesList.map((cp: any, idx: number) => (
                           <div key={idx} className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 bg-black/40 border border-white/5 rounded-xl text-xs">
                             <div>
-                              <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">Country</span>
-                              <span className="font-semibold text-white">{cp.country || 'N/A'}</span>
+                              <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">{r.country}</span>
+                              <span className="font-semibold text-white">{cp.country || t.common.notAvailable}</span>
                             </div>
                             <div>
-                              <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">Relationship</span>
-                              <span className="font-semibold text-slate-200">{cp.relationship || 'N/A'}</span>
+                              <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">{r.relationship}</span>
+                              <span className="font-semibold text-slate-200">{cp.relationship || t.common.notAvailable}</span>
                             </div>
                             <div>
-                              <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">Payment Purpose</span>
-                              <span className="font-semibold text-slate-200">{cp.purpose || 'N/A'}</span>
+                              <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">{r.paymentPurpose}</span>
+                              <span className="font-semibold text-slate-200">{cp.purpose || t.common.notAvailable}</span>
                             </div>
                           </div>
                         ))}
@@ -389,47 +393,47 @@ export function KycReviewModal({
               {/* TAB 2: COMPANY PROFILE (FOR BUSINESS) */}
               {detailTab === 'company' && isBiz && (
                 <div className="space-y-4">
-                  <span className="text-[10px] text-cyan-400 font-bold uppercase tracking-wider block font-mono">Corporate Identity Profile</span>
+                  <span className="text-[10px] text-cyan-400 font-bold uppercase tracking-wider block font-mono">{r.corporate}</span>
                   
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 text-xs bg-cyan-950/20 p-5 rounded-2xl border border-cyan-500/10">
                     {companyLegalName && (
                       <div>
-                        <span className="text-[9px] text-cyan-500 font-bold uppercase block font-mono">Registered Company Name</span>
+                        <span className="text-[9px] text-cyan-500 font-bold uppercase block font-mono">{r.companyName}</span>
                         <span className="font-bold text-white text-sm">{companyLegalName}</span>
                       </div>
                     )}
 
                     {companyRegistrationNo && (
                       <div>
-                        <span className="text-[9px] text-cyan-500 font-bold uppercase block font-mono">RC / Registration Number</span>
+                        <span className="text-[9px] text-cyan-500 font-bold uppercase block font-mono">{r.registration}</span>
                         <span className="font-mono font-bold text-cyan-300">{companyRegistrationNo}</span>
                       </div>
                     )}
 
                     {industry && (
                       <div>
-                        <span className="text-[9px] text-cyan-500 font-bold uppercase block font-mono">Industry & Sector</span>
+                        <span className="text-[9px] text-cyan-500 font-bold uppercase block font-mono">{r.industry}</span>
                         <span className="font-semibold text-slate-200 capitalize">{industry}</span>
                       </div>
                     )}
 
                     {countryOfIncorporation && (
                       <div>
-                        <span className="text-[9px] text-cyan-500 font-bold uppercase block font-mono">Country of Incorporation</span>
+                        <span className="text-[9px] text-cyan-500 font-bold uppercase block font-mono">{r.incorporation}</span>
                         <span className="font-semibold text-slate-200">{countryOfIncorporation}</span>
                       </div>
                     )}
 
                     {annualRevenue && (
                       <div>
-                        <span className="text-[9px] text-cyan-500 font-bold uppercase block font-mono">Annual Revenue Bracket</span>
+                        <span className="text-[9px] text-cyan-500 font-bold uppercase block font-mono">{r.revenue}</span>
                         <span className="font-semibold font-mono text-cyan-200">{annualRevenue}</span>
                       </div>
                     )}
 
                     {businessWebsite && (
                       <div>
-                        <span className="text-[9px] text-cyan-500 font-bold uppercase block font-mono">Business Website</span>
+                        <span className="text-[9px] text-cyan-500 font-bold uppercase block font-mono">{r.website}</span>
                         <a href={businessWebsite.startsWith('http') ? businessWebsite : `https://${businessWebsite}`} target="_blank" rel="noreferrer" className="font-semibold text-cyan-400 underline hover:text-cyan-300">
                           {businessWebsite}
                         </a>
@@ -442,7 +446,7 @@ export function KycReviewModal({
               {/* TAB 3: SUBMITTED DOCUMENTS */}
               {detailTab === 'documents' && (
                 <div className="space-y-4">
-                  <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block font-mono">Submitted Document Vault ({docsList.length})</span>
+                  <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block font-mono">{r.vault(docsList.length)}</span>
 
                   {docsList.length > 0 ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -467,7 +471,7 @@ export function KycReviewModal({
                                     status === 'rejected' ? "bg-rose-500/10 text-rose-400 border-rose-500/20" :
                                     "bg-amber-500/10 text-amber-400 border-amber-500/20"
                                   )}>
-                                    {status}
+                                    {t.common.status(status)}
                                   </span>
                                 </div>
                               </div>
@@ -485,20 +489,20 @@ export function KycReviewModal({
                                     className="px-3 py-1.5 bg-primary-500/10 hover:bg-primary-500/20 text-primary-400 rounded-xl text-xs font-bold transition flex items-center space-x-1 cursor-pointer"
                                   >
                                     <Eye className="h-3.5 w-3.5" />
-                                    <span>Preview</span>
+                                    <span>{r.preview}</span>
                                   </button>
                                   <a
                                     href={docUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="p-1.5 bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white rounded-xl transition"
-                                    title="Open in new tab"
+                                    title={r.openNewTab}
                                   >
                                     <ExternalLink className="h-3.5 w-3.5" />
                                   </a>
                                 </>
                               ) : (
-                                <span className="text-[10px] text-slate-500 italic">No File Link</span>
+                                <span className="text-[10px] text-slate-500 italic">{r.noLink}</span>
                               )}
                             </div>
                           </div>
@@ -507,7 +511,7 @@ export function KycReviewModal({
                     </div>
                   ) : (
                     <div className="p-8 text-center bg-black/20 rounded-2xl border border-white/5 text-slate-500 text-xs">
-                      No document attachments filed for this verification request.
+                      {r.noDocs}
                     </div>
                   )}
                 </div>
@@ -526,13 +530,13 @@ export function KycReviewModal({
                 onClick={() => setConfirmAction({
                   type: 'release',
                   userId: selectedUserId,
-                  title: 'Release Manual Override Lock',
-                  description: `Are you sure you want to release the manual override lock for ${fullName || 'this user'}? Verification processing will return to automated provider mode.`,
+                  title: r.releaseTitle,
+                  description: r.releaseDesc(fullName || r.thisUser),
                   variant: 'warning'
                 })}
                 className="text-xs text-amber-400 hover:text-amber-300"
               >
-                Release Manual Lock
+                {r.release}
               </Button>
             )}
 
@@ -543,13 +547,13 @@ export function KycReviewModal({
                 onClick={() => setConfirmAction({
                   type: 'reset',
                   userId: selectedUserId,
-                  title: 'Reset Customer KYC Status',
-                  description: `Are you sure you want to completely reset KYC documents for ${fullName || 'this user'}? This action is irreversible.`,
+                  title: r.resetTitle,
+                  description: r.resetDesc(fullName || r.thisUser),
                   variant: 'danger'
                 })}
                 className="text-xs text-rose-400 hover:text-rose-300"
               >
-                Reset KYC
+                {r.reset}
               </Button>
             )}
           </div>
@@ -564,7 +568,7 @@ export function KycReviewModal({
               }}
               className="text-xs font-bold rounded-xl h-10 px-5"
             >
-              Reject Submission
+              {r.reject}
             </Button>
 
             <Button
@@ -572,14 +576,14 @@ export function KycReviewModal({
               onClick={() => setConfirmAction({
                 type: 'approve',
                 userId: selectedUserId,
-                title: 'Approve KYC Verification',
-                description: `Are you sure you want to manually approve verification for ${fullName || 'this user'}? This will elevate their account status to verified.`,
+                title: r.approveTitle,
+                description: r.approveDesc(fullName || r.thisUser),
                 variant: 'success'
               })}
               isLoading={isApprovePending}
               className="text-xs font-bold rounded-xl h-10 px-6 bg-emerald-600 hover:bg-emerald-500 text-white"
             >
-              Approve Verification
+              {r.approve}
             </Button>
           </div>
         </div>
@@ -591,17 +595,17 @@ export function KycReviewModal({
           <div className="bg-[#0A0F1D] border border-rose-500/20 rounded-3xl w-full max-w-md p-6 space-y-4 shadow-2xl">
             <div className="flex items-center space-x-3 text-rose-400">
               <ShieldAlert className="h-6 w-6" />
-              <h4 className="font-bold text-base text-white">KYC Rejection Audit Note</h4>
+              <h4 className="font-bold text-base text-white">{r.rejectTitle}</h4>
             </div>
 
             <p className="text-xs text-slate-400">
-              Please state the explicit compliance reason for rejecting this verification request.
+              {r.rejectHint}
             </p>
 
             <textarea
               value={rejectionReason}
               onChange={(e) => setRejectionReason(e.target.value)}
-              placeholder="e.g. Identity document expired or name mismatch on corporate registry..."
+              placeholder={r.rejectPlaceholder}
               rows={3}
               className="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-rose-500/60 font-sans"
             />
@@ -613,7 +617,7 @@ export function KycReviewModal({
                 onClick={() => setRejectingId(null)}
                 className="text-xs"
               >
-                Cancel
+                {t.common.cancel}
               </Button>
 
               <Button
@@ -627,7 +631,7 @@ export function KycReviewModal({
                 }}
                 className="text-xs font-bold"
               >
-                Confirm Rejection
+                {r.rejectConfirm}
               </Button>
             </div>
           </div>
@@ -651,7 +655,7 @@ export function KycReviewModal({
           title={confirmAction.title}
           description={confirmAction.description}
           variant={confirmAction.variant}
-          confirmText="Confirm Action"
+          confirmText={r.confirmAction}
           isLoading={isApprovePending}
         />
       )}

@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminService } from '@/services/admin.service';
 import { toast } from 'sonner';
+import { useT } from '@/i18n/I18nProvider';
 
 // Reusable Components
 import { KycReviewModal } from '@/components/shared/KycReviewModal';
@@ -13,6 +14,7 @@ import { KycCardGrid } from './components/KycCardGrid';
 
 export default function KYCTab() {
   const queryClient = useQueryClient();
+  const tt = useT().kyc.toast;
 
   // Search State
   const [searchQuery, setSearchQuery] = useState('');
@@ -36,14 +38,14 @@ export default function KYCTab() {
   const approveKycMutation = useMutation({
     mutationFn: (id: string) => adminService.approveKYC(id),
     onSuccess: () => {
-      toast.success('KYC/KYB manual verification approved successfully!');
+      toast.success(tt.approved);
       queryClient.invalidateQueries({ queryKey: ['adminPendingKYC'] });
       queryClient.invalidateQueries({ queryKey: ['adminKYCDetail', selectedUserId] });
       queryClient.invalidateQueries({ queryKey: ['adminStats'] });
       setSelectedUserId(null);
     },
     onError: (err: any) => {
-      const msg = err.response?.data?.error?.message || 'Failed to approve KYC verification.';
+      const msg = err.response?.data?.error?.message || tt.approveFailed;
       toast.error(msg);
     }
   });
@@ -51,14 +53,14 @@ export default function KYCTab() {
   const rejectKycMutation = useMutation({
     mutationFn: (payload: { id: string; reason: string }) => adminService.rejectKYC(payload.id, payload.reason),
     onSuccess: () => {
-      toast.success('KYC/KYB verification rejected.');
+      toast.success(tt.rejected);
       setSelectedUserId(null);
       queryClient.invalidateQueries({ queryKey: ['adminPendingKYC'] });
       queryClient.invalidateQueries({ queryKey: ['adminKYCDetail'] });
       queryClient.invalidateQueries({ queryKey: ['adminStats'] });
     },
     onError: (err: any) => {
-      const msg = err.response?.data?.error?.message || 'Failed to reject KYC.';
+      const msg = err.response?.data?.error?.message || tt.rejectFailed;
       toast.error(msg);
     }
   });
@@ -66,22 +68,22 @@ export default function KYCTab() {
   const releaseKycMutation = useMutation({
     mutationFn: (id: string) => adminService.releaseKYC(id),
     onSuccess: () => {
-      toast.success('KYC manual lock released. Returning to automated provider mode.');
+      toast.success(tt.released);
       queryClient.invalidateQueries({ queryKey: ['adminPendingKYC'] });
       queryClient.invalidateQueries({ queryKey: ['adminKYCDetail', selectedUserId] });
     },
-    onError: () => toast.error('Failed to release manual override lock.')
+    onError: () => toast.error(tt.releaseFailed)
   });
 
   const resetKycMutation = useMutation({
     mutationFn: (id: string) => adminService.resetUserKYC(id),
     onSuccess: () => {
-      toast.success('User KYC status reset to unverified.');
+      toast.success(tt.reset);
       queryClient.invalidateQueries({ queryKey: ['adminPendingKYC'] });
       queryClient.invalidateQueries({ queryKey: ['adminKYCDetail', selectedUserId] });
       setSelectedUserId(null);
     },
-    onError: () => toast.error('Failed to reset user KYC status.')
+    onError: () => toast.error(tt.resetFailed)
   });
 
   const rawKycList = pendingKycQuery.data?.success && Array.isArray(pendingKycQuery.data.data) 

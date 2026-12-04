@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { NumberInput } from '@/components/ui/NumberInput';
 import { TrendingUp } from 'lucide-react';
 import { toast } from 'sonner';
+import { useT } from '@/i18n/I18nProvider';
 
 interface CurrencyRateEditModalProps {
   currency: string | null;
@@ -22,6 +23,8 @@ export function CurrencyRateEditModal({
   onSubmit,
   isPending
 }: CurrencyRateEditModalProps) {
+  const t = useT();
+  const r = t.rates;
   const [standardRate, setStandardRate] = useState('');
   const [buyRate, setBuyRate] = useState('');
   const [sellRate, setSellRate] = useState('');
@@ -42,7 +45,7 @@ export function CurrencyRateEditModal({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!standardRate || !buyRate || !sellRate) {
-      toast.error('All rate fields are required.');
+      toast.error(r.toast.allRequired);
       return;
     }
 
@@ -62,36 +65,36 @@ export function CurrencyRateEditModal({
         <div className="flex items-center justify-between border-b border-white/5 pb-3">
           <div className="flex items-center space-x-2 text-primary-400">
             <TrendingUp className="h-5 w-5" />
-            <h4 className="font-bold text-sm uppercase tracking-wider text-white">Configure {currency} Rates</h4>
+            <h4 className="font-bold text-sm uppercase tracking-wider text-white">{r.base.configure(currency)}</h4>
           </div>
           <button 
             onClick={onClose}
             className="text-xs text-slate-500 hover:text-white cursor-pointer"
           >
-            Close ✕
+            {r.base.closeX}
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 pt-1">
           <NumberInput 
-            label={`Standard Rate (relative to 1 USD)`} 
-            placeholder="e.g. 609" 
+            label={r.base.standardInput} 
+            placeholder={r.base.example('609')} 
             value={standardRate}
             onChange={(val) => setStandardRate(val)}
             required
           />
 
           <NumberInput 
-            label="Buy Rate (Client Sells to Platform)" 
-            placeholder="e.g. 615" 
+            label={r.base.buyInput} 
+            placeholder={r.base.example('615')} 
             value={buyRate}
             onChange={(val) => setBuyRate(val)}
             required
           />
 
           <NumberInput 
-            label="Sell Rate (Client Buys from Platform)" 
-            placeholder="e.g. 603" 
+            label={r.base.sellInput} 
+            placeholder={r.base.example('603')} 
             value={sellRate}
             onChange={(val) => setSellRate(val)}
             required
@@ -104,14 +107,14 @@ export function CurrencyRateEditModal({
               variant="ghost" 
               onClick={onClose}
             >
-              Cancel
+              {t.common.cancel}
             </Button>
             <Button 
               type="submit"
               size="small"
               isLoading={isPending}
             >
-              Update Rates
+              {r.base.submit}
             </Button>
           </div>
         </form>

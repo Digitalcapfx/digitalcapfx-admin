@@ -23,12 +23,15 @@ import {
 import { adminService } from '@/services/admin.service';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { cn } from '@/lib/utils';
+import { useT } from '@/i18n/I18nProvider';
+import { LanguageSwitcher } from '@/components/shared/LanguageSwitcher';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const queryClient = useQueryClient();
   const { isLoggedIn, setIsLoggedIn, logout } = useAdminStore();
+  const t = useT();
 
   // Validate session on browser reload / initial load
   const authCheckQuery = useQuery({
@@ -66,21 +69,21 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   };
 
   const navItems = [
-    { href: '/', label: 'Overview', icon: LayoutDashboard },
-    { href: '/kyc', label: 'KYC Hub', icon: ShieldCheck },
-    { href: '/users', label: 'Users Directory', icon: Users },
-    { href: '/momo', label: 'MoMo Operations', icon: Smartphone },
-    { href: '/limits', label: 'Limits Config', icon: Sliders },
-    { href: '/staff', label: 'Staff Controls', icon: UsersRound },
-    { href: '/rates', label: 'Rates Manager', icon: Percent },
-    { href: '/audit', label: 'Compliance Audit', icon: History },
+    { href: '/', label: t.shell.nav.overview, icon: LayoutDashboard },
+    { href: '/kyc', label: t.shell.nav.kyc, icon: ShieldCheck },
+    { href: '/users', label: t.shell.nav.users, icon: Users },
+    { href: '/momo', label: t.shell.nav.momo, icon: Smartphone },
+    { href: '/limits', label: t.shell.nav.limits, icon: Sliders },
+    { href: '/staff', label: t.shell.nav.staff, icon: UsersRound },
+    { href: '/rates', label: t.shell.nav.rates, icon: Percent },
+    { href: '/audit', label: t.shell.nav.audit, icon: History },
   ];
 
   if (authCheckQuery.isLoading) {
     return (
       <div className="min-h-screen bg-[#050816] flex flex-col items-center justify-center space-y-4">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500"></div>
-        <p className="text-slate-400 text-xs font-mono">Authenticating secure console session...</p>
+        <p className="text-slate-400 text-xs font-mono">{t.shell.layout.authenticating}</p>
       </div>
     );
   }
@@ -105,12 +108,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <div className="p-6 border-b border-white/5 flex flex-col items-start space-y-1.5">
           <Image
             src="/DFXLogo.svg"
-            alt="DigitalCap FX Logo"
+            alt={t.shell.layout.logoAlt}
             width={125}
             height={28}
             className="h-6 w-auto object-contain"
           />
-          <span className="text-[9px] text-slate-500 uppercase tracking-widest block font-bold">Console Node</span>
+          <span className="text-[9px] text-slate-500 uppercase tracking-widest block font-bold">{t.shell.layout.consoleNode}</span>
         </div>
 
         {/* Navigation list */}
@@ -143,7 +146,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             className="flex items-center space-x-3 px-4 py-3.5 text-xs font-bold bg-red-500/10 hover:bg-red-500/25 border border-red-500/20 rounded-xl text-red-400 hover:text-red-300 w-full transition cursor-pointer select-none"
           >
             <LogOut className="h-4.5 w-4.5" />
-            <span>Terminate Session</span>
+            <span>{t.shell.layout.logout}</span>
           </button>
         </div>
       </aside>
@@ -153,14 +156,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         {/* Top Control Bar Header */}
         <header className="h-[76px] border-b border-white/5 bg-[#0C1224]/85 backdrop-blur-md sticky top-0 z-40 px-6 py-4 flex items-center justify-between">
           <div>
-            <span className="text-[10px] text-slate-500 font-mono block">Node: Central-WAEMU</span>
+            <span className="text-[10px] text-slate-500 font-mono block">{t.shell.layout.node}</span>
           </div>
 
           <div className="flex items-center space-x-6">
             <div className="flex items-center space-x-2 bg-white/5 border border-white/10 rounded-full px-3.5 py-1.5 text-[10px] text-slate-400 font-mono select-none">
               <div className="h-2 w-2 rounded-full bg-emerald-400 animate-ping"></div>
-              <span>Platform Ledger: Audited</span>
+              <span>{t.shell.layout.ledgerAudited}</span>
             </div>
+            <LanguageSwitcher />
           </div>
         </header>
 
@@ -174,10 +178,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 }
 
 function LoaderSpinner() {
+  const t = useT();
   return (
     <div className="flex flex-col items-center justify-center space-y-4">
       <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500"></div>
-      <p className="text-slate-400 text-xs font-mono">Loading operations workspace...</p>
+      <p className="text-slate-400 text-xs font-mono">{t.shell.layout.loadingWorkspace}</p>
     </div>
   );
 }

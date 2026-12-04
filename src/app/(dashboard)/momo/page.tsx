@@ -21,9 +21,12 @@ import {
   Info
 } from 'lucide-react';
 import { cn, formatCurrencyByLocale } from '@/lib/utils';
+import { useI18n } from '@/i18n/I18nProvider';
 
 export default function MomoOperationsPage() {
   const queryClient = useQueryClient();
+  const { t, intlLocale } = useI18n();
+  const m = t.momo;
 
   const [activeTab, setActiveTab] = useState<'deposits' | 'withdrawals' | 'accounts'>('deposits');
   const [depositStatusFilter, setDepositStatusFilter] = useState<string>('all');
@@ -228,9 +231,9 @@ export default function MomoOperationsPage() {
               <Smartphone className="h-5 w-5" />
             </div>
             <div>
-              <h1 className="text-xl font-bold text-white tracking-tight">Mobile Money Operations</h1>
+              <h1 className="text-xl font-bold text-white tracking-tight">{m.title}</h1>
               <p className="text-xs text-slate-400">
-                Manage manual XAF & XOF deposit claims, cash-out payouts, and collection numbers
+                {m.subtitle}
               </p>
             </div>
           </div>
@@ -244,7 +247,8 @@ export default function MomoOperationsPage() {
               accountsQuery.refetch();
             }}
             className="p-2.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-slate-300 hover:text-white transition"
-            title="Refresh Data"
+            title={m.refresh}
+            aria-label={m.refresh}
           >
             <RefreshCw className="h-4 w-4" />
           </button>
@@ -253,7 +257,7 @@ export default function MomoOperationsPage() {
             className="flex items-center space-x-2 px-4 py-2.5 bg-primary-500 hover:bg-primary-600 rounded-xl text-xs font-bold text-white transition shadow-lg shadow-primary-500/20 cursor-pointer"
           >
             <Plus className="h-4 w-4" />
-            <span>Add Collection Number</span>
+            <span>{m.addNumber}</span>
           </button>
         </div>
       </div>
@@ -270,7 +274,7 @@ export default function MomoOperationsPage() {
           )}
         >
           <DollarSign className="h-4 w-4" />
-          <span>Manual Deposits</span>
+          <span>{m.tabDeposits}</span>
           {pendingDepositsCount > 0 && (
             <span className="bg-amber-500 text-black text-[10px] font-black px-1.5 py-0.5 rounded-full">
               {pendingDepositsCount}
@@ -288,7 +292,7 @@ export default function MomoOperationsPage() {
           )}
         >
           <Smartphone className="h-4 w-4" />
-          <span>Cash-out Requests</span>
+          <span>{m.tabWithdrawals}</span>
         </button>
 
         <button
@@ -301,7 +305,7 @@ export default function MomoOperationsPage() {
           )}
         >
           <Smartphone className="h-4 w-4" />
-          <span>Collection Numbers ({accountsList.length})</span>
+          <span>{m.tabAccounts(accountsList.length)}</span>
         </button>
       </div>
 
@@ -322,7 +326,7 @@ export default function MomoOperationsPage() {
                       : "text-slate-400 hover:text-white"
                   )}
                 >
-                  {st}
+                  {st === 'all' ? t.common.all : t.common.status(st)}
                 </button>
               ))}
             </div>
@@ -332,26 +336,26 @@ export default function MomoOperationsPage() {
           <div className="bg-[#0C1224] border border-white/5 rounded-2xl overflow-hidden shadow-xl">
             {depositsQuery.isLoading ? (
               <div className="p-12 text-center text-xs text-slate-400 font-mono">
-                Fetching deposit claims...
+                {m.depositsLoading}
               </div>
             ) : depositsList.length === 0 ? (
               <div className="p-12 text-center space-y-2">
                 <AlertCircle className="h-8 w-8 text-slate-500 mx-auto" />
-                <p className="text-sm font-bold text-slate-400">No deposit claims found</p>
-                <p className="text-xs text-slate-500">Filter status: {depositStatusFilter}</p>
+                <p className="text-sm font-bold text-slate-400">{m.depositsEmpty}</p>
+                <p className="text-xs text-slate-500">{m.filterStatus(depositStatusFilter === 'all' ? t.common.all : t.common.status(depositStatusFilter))}</p>
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-white/[0.02] border-b border-white/5 text-[10px] uppercase font-bold text-slate-400 tracking-wider">
                     <tr>
-                      <th className="p-4">Customer / Claim ID</th>
-                      <th className="p-4">Currency & Amount</th>
-                      <th className="p-4">Sender Details</th>
-                      <th className="p-4">Txn Reference</th>
-                      <th className="p-4">Status</th>
-                      <th className="p-4">Date</th>
-                      <th className="p-4 text-right">Actions</th>
+                      <th className="p-4">{m.colClaim}</th>
+                      <th className="p-4">{m.colAmount}</th>
+                      <th className="p-4">{m.colSender}</th>
+                      <th className="p-4">{m.colRef}</th>
+                      <th className="p-4">{m.colStatus}</th>
+                      <th className="p-4">{m.colDate}</th>
+                      <th className="p-4 text-right">{m.colActions}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/5">
@@ -369,7 +373,7 @@ export default function MomoOperationsPage() {
                             <span className="font-mono font-bold text-white block">
                               {userId ? `${userId.slice(0, 8)}...` : dep.id.slice(0, 8)}
                             </span>
-                            <span className="text-[10px] text-slate-400 block font-mono">ID: {dep.id.slice(0, 10)}</span>
+                            <span className="text-[10px] text-slate-400 block font-mono">{m.id(dep.id.slice(0, 10))}</span>
                           </td>
                           <td className="p-4">
                             <span className="text-sm font-bold font-mono text-white block">
@@ -377,17 +381,17 @@ export default function MomoOperationsPage() {
                             </span>
                             {creditedAmount !== undefined && creditedAmount !== dep.amount && (
                               <span className="text-[10px] text-emerald-400 font-mono block">
-                                Credited: {formatCurrencyByLocale(creditedAmount, dep.currency || 'XOF')}
+                                {m.credited(formatCurrencyByLocale(creditedAmount, dep.currency || 'XOF'))}
                               </span>
                             )}
                           </td>
                           <td className="p-4">
                             <span className="font-bold text-slate-200 block">{senderPhone || '—'}</span>
-                            <span className="text-[10px] text-slate-400 block">{senderName || dep.note || 'No name'}</span>
+                            <span className="text-[10px] text-slate-400 block">{senderName || dep.note || m.noName}</span>
                           </td>
                           <td className="p-4">
                             <span className="font-mono text-xs bg-white/5 px-2 py-1 rounded-md text-slate-300 inline-block">
-                              {dep.reference || 'N/A'}
+                              {dep.reference || t.common.notAvailable}
                             </span>
                           </td>
                           <td className="p-4">
@@ -399,11 +403,11 @@ export default function MomoOperationsPage() {
                                 dep.status === 'pending' && "bg-amber-500/10 text-amber-400 border border-amber-500/20 animate-pulse"
                               )}
                             >
-                              <span>{dep.status}</span>
+                              <span>{t.common.status(dep.status)}</span>
                             </span>
                           </td>
                           <td className="p-4 text-slate-400 font-mono text-[11px]">
-                            {createdAt ? new Date(createdAt).toLocaleString() : '—'}
+                            {createdAt ? new Date(createdAt).toLocaleString(intlLocale) : '—'}
                           </td>
                           <td className="p-4 text-right">
                             {isPending ? (
@@ -412,17 +416,17 @@ export default function MomoOperationsPage() {
                                   onClick={() => openConfirmModal(dep)}
                                   className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-black text-xs font-bold rounded-lg transition shadow-md cursor-pointer"
                                 >
-                                  Confirm
+                                  {m.confirm}
                                 </button>
                                 <button
                                   onClick={() => setRejectModalDeposit(dep)}
                                   className="px-3 py-1.5 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-400 text-xs font-bold rounded-lg transition cursor-pointer"
                                 >
-                                  Reject
+                                  {m.reject}
                                 </button>
                               </div>
                             ) : (
-                              <span className="text-slate-500 text-xs font-mono">Processed</span>
+                              <span className="text-slate-500 text-xs font-mono">{m.processed}</span>
                             )}
                           </td>
                         </tr>
@@ -452,7 +456,7 @@ export default function MomoOperationsPage() {
                       : "text-slate-400 hover:text-white"
                   )}
                 >
-                  {st}
+                  {st === 'all' ? t.common.all : t.common.status(st)}
                 </button>
               ))}
             </div>
@@ -461,25 +465,25 @@ export default function MomoOperationsPage() {
           <div className="bg-[#0C1224] border border-white/5 rounded-2xl overflow-hidden shadow-xl">
             {withdrawalsQuery.isLoading ? (
               <div className="p-12 text-center text-xs text-slate-400 font-mono">
-                Fetching cash-out requests...
+                {m.withdrawalsLoading}
               </div>
             ) : withdrawalsList.length === 0 ? (
               <div className="p-12 text-center space-y-2">
                 <AlertCircle className="h-8 w-8 text-slate-500 mx-auto" />
-                <p className="text-sm font-bold text-slate-400">No cash-out requests found</p>
+                <p className="text-sm font-bold text-slate-400">{m.withdrawalsEmpty}</p>
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-white/[0.02] border-b border-white/5 text-[10px] uppercase font-bold text-slate-400 tracking-wider">
                     <tr>
-                      <th className="p-4">Customer ID</th>
-                      <th className="p-4">Provider & Currency</th>
-                      <th className="p-4">Amount</th>
-                      <th className="p-4">Recipient Phone</th>
-                      <th className="p-4">Status</th>
-                      <th className="p-4">Date</th>
-                      <th className="p-4 text-right">Actions</th>
+                      <th className="p-4">{m.colCustomer}</th>
+                      <th className="p-4">{m.colProvider}</th>
+                      <th className="p-4">{m.colWAmount}</th>
+                      <th className="p-4">{m.colRecipient}</th>
+                      <th className="p-4">{m.colStatus}</th>
+                      <th className="p-4">{m.colDate}</th>
+                      <th className="p-4 text-right">{m.colActions}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/5">
@@ -508,11 +512,11 @@ export default function MomoOperationsPage() {
                                 w.status === 'pending' && "bg-amber-500/10 text-amber-400 border border-amber-500/20 animate-pulse"
                               )}
                             >
-                              <span>{w.status}</span>
+                              <span>{t.common.status(w.status)}</span>
                             </span>
                           </td>
                           <td className="p-4 text-slate-400 font-mono text-[11px]">
-                            {w.created_at ? new Date(w.created_at).toLocaleString() : '—'}
+                            {w.created_at ? new Date(w.created_at).toLocaleString(intlLocale) : '—'}
                           </td>
                           <td className="p-4 text-right">
                             {isPending ? (
@@ -521,17 +525,17 @@ export default function MomoOperationsPage() {
                                   onClick={() => setCompleteModalWithdrawal(w)}
                                   className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-black text-xs font-bold rounded-lg transition shadow-md cursor-pointer"
                                 >
-                                  Mark Sent
+                                  {m.markSent}
                                 </button>
                                 <button
                                   onClick={() => setRejectModalWithdrawal(w)}
                                   className="px-3 py-1.5 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-400 text-xs font-bold rounded-lg transition cursor-pointer"
                                 >
-                                  Reject & Refund
+                                  {m.rejectRefund}
                                 </button>
                               </div>
                             ) : (
-                              <span className="text-slate-500 text-xs font-mono">Processed</span>
+                              <span className="text-slate-500 text-xs font-mono">{m.processed}</span>
                             )}
                           </td>
                         </tr>
@@ -583,13 +587,13 @@ export default function MomoOperationsPage() {
                     </div>
 
                     <div className="bg-black/30 border border-white/10 rounded-xl p-3 space-y-1">
-                      <span className="text-[10px] text-slate-500 font-bold uppercase block">Phone Number</span>
+                      <span className="text-[10px] text-slate-500 font-bold uppercase block">{m.phoneNumber}</span>
                       <span className="text-sm font-mono font-bold text-white tracking-wider block">
                         {phoneNumber || '—'}
                       </span>
                       {accountName && (
                         <span className="text-[10px] text-slate-400 block font-medium">
-                          Holder: {accountName}
+                          {m.holder(accountName)}
                         </span>
                       )}
                     </div>
@@ -617,21 +621,23 @@ export default function MomoOperationsPage() {
                           : "bg-emerald-500/10 text-emerald-400 border-emerald-500/20 hover:bg-emerald-500/20"
                       )}
                     >
-                      {isActive ? 'Disable' : 'Enable'}
+                      {isActive ? m.disable : m.enable}
                     </button>
 
                     <div className="flex items-center space-x-2">
                       <button
                         onClick={() => openAccountModal(acc)}
                         className="p-1.5 text-slate-400 hover:text-white hover:bg-white/5 rounded-lg transition cursor-pointer"
-                        title="Edit"
+                        title={t.common.edit}
+                        aria-label={t.common.edit}
                       >
                         <Edit2 className="h-4 w-4" />
                       </button>
                       <button
                         onClick={() => setDeleteModalAccount(acc)}
                         className="p-1.5 text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 rounded-lg transition cursor-pointer"
-                        title="Delete"
+                        title={t.common.delete}
+                        aria-label={t.common.delete}
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -649,29 +655,29 @@ export default function MomoOperationsPage() {
         <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
           <div className="bg-[#0C1224] border border-white/10 rounded-3xl max-w-md w-full p-6 space-y-6 shadow-2xl animate-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between border-b border-white/5 pb-4">
-              <h3 className="text-base font-bold text-white">Confirm Deposit & Credit Ledger</h3>
-              <button onClick={() => setConfirmModalDeposit(null)} className="text-slate-400 hover:text-white">
-                <X className="h-5 w-5" />
+              <h3 className="text-base font-bold text-white">{m.confirmTitle}</h3>
+              <button onClick={() => setConfirmModalDeposit(null)} className="text-slate-400 hover:text-white" aria-label={t.common.close}>
+                <X className="h-5 w-5" aria-hidden />
               </button>
             </div>
 
             <div className="bg-white/5 border border-white/10 rounded-2xl p-4 space-y-1">
-              <span className="text-[10px] text-slate-400 uppercase font-bold">Deposit Claim Details</span>
+              <span className="text-[10px] text-slate-400 uppercase font-bold">{m.claimDetails}</span>
               <div className="text-sm font-mono font-bold text-white">
-                Claimed: {formatCurrencyByLocale(confirmModalDeposit.amount, confirmModalDeposit.currency || 'XOF')}
+                {m.claimed(formatCurrencyByLocale(confirmModalDeposit.amount, confirmModalDeposit.currency || 'XOF'))}
               </div>
               <div className="text-xs text-slate-300">
-                Sender: {confirmModalDeposit.sender_phone || 'N/A'} ({confirmModalDeposit.sender_name || 'No name'})
+                {m.sender(confirmModalDeposit.sender_phone || t.common.notAvailable, confirmModalDeposit.sender_name || m.noName)}
               </div>
               <div className="text-xs font-mono text-slate-400">
-                Ref: {confirmModalDeposit.reference || 'N/A'}
+                {m.ref(confirmModalDeposit.reference || t.common.notAvailable)}
               </div>
             </div>
 
             <form onSubmit={handleConfirmSubmit} className="space-y-4">
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-300 block">
-                  Net Amount to Credit Customer ({confirmModalDeposit.currency || 'XOF'}) *
+                  {m.netAmount(confirmModalDeposit.currency || 'XOF')}
                 </label>
                 <input
                   type="number"
@@ -679,21 +685,21 @@ export default function MomoOperationsPage() {
                   step="any"
                   value={creditedAmount}
                   onChange={(e) => setCreditedAmount(e.target.value)}
-                  placeholder="e.g. 9800"
+                  placeholder={m.netAmountPlaceholder}
                   className="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-sm text-white font-mono focus:outline-none focus:border-primary-500"
                 />
                 <span className="text-[10px] text-slate-400 block">
-                  Enter the amount after deducting your business charge.
+                  {m.netAmountHint}
                 </span>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-300 block">Internal Review Note (Optional)</label>
+                <label className="text-xs font-bold text-slate-300 block">{m.reviewNote}</label>
                 <input
                   type="text"
                   value={confirmNote}
                   onChange={(e) => setConfirmNote(e.target.value)}
-                  placeholder="e.g. Received 10000 on Wave, 200 fee applied"
+                  placeholder={m.reviewNotePlaceholder}
                   className="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-primary-500"
                 />
               </div>
@@ -704,14 +710,14 @@ export default function MomoOperationsPage() {
                   onClick={() => setConfirmModalDeposit(null)}
                   className="flex-1 py-3 bg-white/5 hover:bg-white/10 rounded-xl text-xs font-bold text-slate-300 transition"
                 >
-                  Cancel
+                  {t.common.cancel}
                 </button>
                 <button
                   type="submit"
                   disabled={confirmDepositMutation.isPending}
                   className="flex-1 py-3 bg-emerald-500 hover:bg-emerald-600 rounded-xl text-xs font-bold text-black transition shadow-lg shadow-emerald-500/20"
                 >
-                  {confirmDepositMutation.isPending ? 'Confirming...' : 'Confirm & Credit'}
+                  {confirmDepositMutation.isPending ? m.confirming : m.confirmCredit}
                 </button>
               </div>
             </form>
@@ -724,21 +730,21 @@ export default function MomoOperationsPage() {
         <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
           <div className="bg-[#0C1224] border border-white/10 rounded-3xl max-w-md w-full p-6 space-y-6 shadow-2xl animate-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between border-b border-white/5 pb-4">
-              <h3 className="text-base font-bold text-white">Reject Deposit Claim</h3>
-              <button onClick={() => setRejectModalDeposit(null)} className="text-slate-400 hover:text-white">
-                <X className="h-5 w-5" />
+              <h3 className="text-base font-bold text-white">{m.rejectTitle}</h3>
+              <button onClick={() => setRejectModalDeposit(null)} className="text-slate-400 hover:text-white" aria-label={t.common.close}>
+                <X className="h-5 w-5" aria-hidden />
               </button>
             </div>
 
             <form onSubmit={handleRejectSubmit} className="space-y-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-300 block">Rejection Reason Note *</label>
+                <label className="text-xs font-bold text-slate-300 block">{m.rejectReason}</label>
                 <input
                   type="text"
                   required
                   value={rejectNote}
                   onChange={(e) => setRejectNote(e.target.value)}
-                  placeholder="e.g. Transaction reference not found on business account"
+                  placeholder={m.rejectPlaceholder}
                   className="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-primary-500"
                 />
               </div>
@@ -749,14 +755,14 @@ export default function MomoOperationsPage() {
                   onClick={() => setRejectModalDeposit(null)}
                   className="flex-1 py-3 bg-white/5 hover:bg-white/10 rounded-xl text-xs font-bold text-slate-300 transition"
                 >
-                  Cancel
+                  {t.common.cancel}
                 </button>
                 <button
                   type="submit"
                   disabled={rejectDepositMutation.isPending}
                   className="flex-1 py-3 bg-rose-500 hover:bg-rose-600 rounded-xl text-xs font-bold text-white transition shadow-lg shadow-rose-500/20"
                 >
-                  {rejectDepositMutation.isPending ? 'Rejecting...' : 'Reject Deposit'}
+                  {rejectDepositMutation.isPending ? m.rejecting : m.rejectDeposit}
                 </button>
               </div>
             </form>
@@ -770,17 +776,17 @@ export default function MomoOperationsPage() {
           <div className="bg-[#0C1224] border border-white/10 rounded-3xl max-w-md w-full p-6 space-y-5 shadow-2xl animate-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between border-b border-white/5 pb-4">
               <h3 className="text-base font-bold text-white">
-                {accountModal.item ? 'Edit Collection Number' : 'Add Collection Number'}
+                {accountModal.item ? m.editNumber : m.addNumber}
               </h3>
-              <button onClick={() => setAccountModal({ open: false })} className="text-slate-400 hover:text-white">
-                <X className="h-5 w-5" />
+              <button onClick={() => setAccountModal({ open: false })} className="text-slate-400 hover:text-white" aria-label={t.common.close}>
+                <X className="h-5 w-5" aria-hidden />
               </button>
             </div>
 
             <form onSubmit={handleAccountSubmit} className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-bold text-slate-300 block mb-1">Provider ID *</label>
+                  <label className="text-[11px] font-bold text-slate-300 block mb-1">{m.providerId}</label>
                   <input
                     type="text"
                     required
@@ -791,7 +797,7 @@ export default function MomoOperationsPage() {
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold text-slate-300 block mb-1">Display Name *</label>
+                  <label className="text-[11px] font-bold text-slate-300 block mb-1">{m.displayName}</label>
                   <input
                     type="text"
                     required
@@ -805,7 +811,7 @@ export default function MomoOperationsPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-bold text-slate-300 block mb-1">Phone Number *</label>
+                  <label className="text-[11px] font-bold text-slate-300 block mb-1">{m.phoneRequired}</label>
                   <input
                     type="text"
                     required
@@ -816,7 +822,7 @@ export default function MomoOperationsPage() {
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold text-slate-300 block mb-1">Account Holder Name *</label>
+                  <label className="text-[11px] font-bold text-slate-300 block mb-1">{m.holderName}</label>
                   <input
                     type="text"
                     required
@@ -830,18 +836,18 @@ export default function MomoOperationsPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-bold text-slate-300 block mb-1">Currency *</label>
+                  <label className="text-[11px] font-bold text-slate-300 block mb-1">{m.currency}</label>
                   <select
                     value={accCurrency}
                     onChange={(e) => setAccCurrency(e.target.value as 'XOF' | 'XAF')}
                     className="w-full bg-black/40 border border-white/10 rounded-xl p-2.5 text-xs text-white"
                   >
-                    <option value="XOF">XOF (WAEMU)</option>
-                    <option value="XAF">XAF (CEMAC)</option>
+                    <option value="XOF">{m.xof}</option>
+                    <option value="XAF">{m.xaf}</option>
                   </select>
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold text-slate-300 block mb-1">Country Code</label>
+                  <label className="text-[11px] font-bold text-slate-300 block mb-1">{m.countryCode}</label>
                   <input
                     type="text"
                     value={accCountry}
@@ -853,12 +859,12 @@ export default function MomoOperationsPage() {
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-slate-300 block mb-1">Payment Instructions</label>
+                <label className="text-[11px] font-bold text-slate-300 block mb-1">{m.instructions}</label>
                 <textarea
                   rows={2}
                   value={accInstructions}
                   onChange={(e) => setAccInstructions(e.target.value)}
-                  placeholder="Instructions displayed to customer..."
+                  placeholder={m.instructionsPlaceholder}
                   className="w-full bg-black/40 border border-white/10 rounded-xl p-2.5 text-xs text-white"
                 />
               </div>
@@ -872,7 +878,7 @@ export default function MomoOperationsPage() {
                   className="rounded bg-black/40 border-white/10 text-primary-500"
                 />
                 <label htmlFor="accIsActive" className="text-xs text-slate-300 font-bold cursor-pointer">
-                  Active (Visible to customers)
+                  {m.activeVisible}
                 </label>
               </div>
 
@@ -882,14 +888,14 @@ export default function MomoOperationsPage() {
                   onClick={() => setAccountModal({ open: false })}
                   className="flex-1 py-3 bg-white/5 hover:bg-white/10 rounded-xl text-xs font-bold text-slate-300 transition"
                 >
-                  Cancel
+                  {t.common.cancel}
                 </button>
                 <button
                   type="submit"
                   disabled={saveAccountMutation.isPending}
                   className="flex-1 py-3 bg-primary-500 hover:bg-primary-600 rounded-xl text-xs font-bold text-white transition shadow-lg shadow-primary-500/20"
                 >
-                  {saveAccountMutation.isPending ? 'Saving...' : 'Save Collection Number'}
+                  {saveAccountMutation.isPending ? m.saving : m.saveNumber}
                 </button>
               </div>
             </form>
@@ -902,18 +908,18 @@ export default function MomoOperationsPage() {
         <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
           <div className="bg-[#0C1224] border border-white/10 rounded-3xl max-w-md w-full p-6 space-y-6 shadow-2xl animate-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between border-b border-white/5 pb-4">
-              <h3 className="text-base font-bold text-white">Delete Collection Number</h3>
-              <button onClick={() => setDeleteModalAccount(null)} className="text-slate-400 hover:text-white cursor-pointer">
-                <X className="h-5 w-5" />
+              <h3 className="text-base font-bold text-white">{m.deleteTitle}</h3>
+              <button onClick={() => setDeleteModalAccount(null)} className="text-slate-400 hover:text-white cursor-pointer" aria-label={t.common.close}>
+                <X className="h-5 w-5" aria-hidden />
               </button>
             </div>
 
             <div className="space-y-3 text-left">
               <p className="text-xs text-slate-300 leading-relaxed">
-                Are you sure you want to delete the collection number for <span className="font-bold text-white">{deleteModalAccount.displayName || deleteModalAccount.display_name || deleteModalAccount.provider}</span> (<span className="font-mono text-white">{deleteModalAccount.phoneNumber || deleteModalAccount.phone_number}</span>)?
+                {m.deleteBefore} <span className="font-bold text-white">{deleteModalAccount.displayName || deleteModalAccount.display_name || deleteModalAccount.provider}</span> (<span className="font-mono text-white">{deleteModalAccount.phoneNumber || deleteModalAccount.phone_number}</span>)?
               </p>
               <p className="text-[11px] text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-xl p-3 leading-relaxed">
-                💡 Tip: If you only want to hide this number temporarily from customers, click "Disable" instead of deleting.
+                {m.deleteTip}
               </p>
             </div>
 
@@ -923,7 +929,7 @@ export default function MomoOperationsPage() {
                 onClick={() => setDeleteModalAccount(null)}
                 className="flex-1 py-3 bg-white/5 hover:bg-white/10 rounded-xl text-xs font-bold text-slate-300 transition cursor-pointer"
               >
-                Cancel
+                {t.common.cancel}
               </button>
               <button
                 type="button"
@@ -935,7 +941,7 @@ export default function MomoOperationsPage() {
                 }}
                 className="flex-1 py-3 bg-rose-500 hover:bg-rose-600 rounded-xl text-xs font-bold text-white transition shadow-lg shadow-rose-500/20 cursor-pointer"
               >
-                {deleteAccountMutation.isPending ? 'Deleting...' : 'Delete Number'}
+                {deleteAccountMutation.isPending ? m.deleting : m.deleteNumber}
               </button>
             </div>
           </div>

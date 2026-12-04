@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { ConfirmModal } from '@/components/shared/ConfirmModal';
 import { Loader2, CheckCircle, Eye, SearchX } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useT } from '@/i18n/I18nProvider';
 
 interface KycCardGridProps {
   kycList: any[];
@@ -25,13 +26,15 @@ export function KycCardGrid({
   selectedUserId,
   searchQuery = ''
 }: KycCardGridProps) {
+  const t = useT();
+  const g = t.kyc.grid;
   const [approvingItem, setApprovingItem] = useState<{ id: string; name: string } | null>(null);
 
   if (isLoading) {
     return (
       <div className="bg-[#0C1224] border border-white/5 rounded-3xl p-12 text-center text-xs text-slate-400 space-y-3 animate-pulse font-sans">
         <Loader2 className="h-8 w-8 text-primary-400 animate-spin mx-auto" />
-        <span>Fetching verification requests from database...</span>
+        <span>{g.loading}</span>
       </div>
     );
   }
@@ -45,17 +48,17 @@ export function KycCardGrid({
           <>
             <SearchX className="h-8 w-8 text-slate-500 mx-auto" />
             <span className="block font-semibold text-slate-300 text-sm">
-              No verification requests match "{searchQuery}"
+              {g.noMatch(searchQuery)}
             </span>
             <span className="block text-[11px] text-slate-500 font-mono">
-              Try searching for a different name, email address, or phone number.
+              {g.noMatchHint}
             </span>
           </>
         ) : (
           <>
             <CheckCircle className="h-8 w-8 text-emerald-500/40 mx-auto" />
             <span className="block font-semibold text-slate-400">
-              All customer KYC applications are fully processed!
+              {g.allDone}
             </span>
           </>
         )}
@@ -69,12 +72,12 @@ export function KycCardGrid({
         {kycList.map((kyc: any) => {
           const userIdVal = kyc.id || kyc.userId || kyc.user_id;
 
-          const kycStatus = (kyc.kycStatus || kyc.kyc_status || 'submitted').toUpperCase();
+          const kycStatus = t.common.status(kyc.kycStatus || kyc.kyc_status || 'submitted').toUpperCase();
           
           const firstName = kyc.firstName || kyc.first_name || '';
           const lastName = kyc.lastName || kyc.last_name || '';
           const companyName = kyc.companyName || kyc.company_name || '';
-          const nameStr = [firstName, lastName].filter(Boolean).join(' ') || companyName || 'Account User';
+          const nameStr = [firstName, lastName].filter(Boolean).join(' ') || companyName || g.fallbackName;
 
           // Filter out empty or N/A values so ONLY available information is displayed
           const availableDetails = [
@@ -113,7 +116,7 @@ export function KycCardGrid({
                   className="w-full text-xs font-bold rounded-xl h-9"
                   leftIcon={<Eye className="h-3.5 w-3.5" />}
                 >
-                  Review KYC File
+                  {g.review}
                 </Button>
 
                 <Button
@@ -122,7 +125,7 @@ export function KycCardGrid({
                   isLoading={isApprovePending && selectedUserId === userIdVal}
                   className="text-xs font-bold rounded-xl h-9 px-4 shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white"
                 >
-                  Approve
+                  {g.approve}
                 </Button>
               </div>
             </div>
@@ -138,10 +141,10 @@ export function KycCardGrid({
             onApprove(approvingItem.id);
             setApprovingItem(null);
           }}
-          title="Approve Verification Request"
-          description={`Are you sure you want to manually approve ${approvingItem.name}'s verification request? This will elevate their account to verified status.`}
+          title={g.approveTitle}
+          description={g.approveDesc(approvingItem.name)}
           variant="success"
-          confirmText="Approve Verification"
+          confirmText={g.approveConfirm}
           isLoading={isApprovePending && selectedUserId === approvingItem.id}
         />
       )}

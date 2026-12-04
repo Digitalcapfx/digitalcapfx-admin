@@ -1,5 +1,6 @@
 import { type ClassValue, clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
+import { getActiveIntlLocale } from "@/i18n/config";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -44,9 +45,7 @@ export function formatValueByLocale(amount: string | number, currency = 'USD', i
   const isLocalAfrican = currency.toUpperCase() === 'XAF' || currency.toUpperCase() === 'XOF';
   const decimals = isLocalAfrican ? 0 : (isFiat ? 2 : 4);
   
-  const locale = typeof navigator !== 'undefined' ? navigator.language : undefined;
-  
-  return val.toLocaleString(locale, {
+  return val.toLocaleString(getActiveIntlLocale(), {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals
   });
