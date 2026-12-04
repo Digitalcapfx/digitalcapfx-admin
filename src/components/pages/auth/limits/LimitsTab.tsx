@@ -4,6 +4,7 @@ import React from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminService, LimitsPayload } from '@/services/admin.service';
 import { toast } from 'sonner';
+import { useT } from '@/i18n/I18nProvider';
 
 // Modular Components
 import { LimitsHeader } from './components/LimitsHeader';
@@ -11,6 +12,7 @@ import { TierLimitCard } from './components/TierLimitCard';
 
 export default function LimitsTab() {
   const queryClient = useQueryClient();
+  const l = useT().limits;
 
   // Queries
   const limitsQuery = useQuery({
@@ -22,16 +24,16 @@ export default function LimitsTab() {
   const updateLimitsMutation = useMutation({
     mutationFn: (payload: { tier: string; limits: LimitsPayload }) => adminService.updateLimits(payload.tier, payload.limits),
     onSuccess: (_, variables) => {
-      toast.success(`${variables.tier.toUpperCase()} tier limits updated successfully.`);
+      toast.success(l.updated(variables.tier.toUpperCase()));
       queryClient.invalidateQueries({ queryKey: ['adminLimits'] });
     },
-    onError: () => toast.error('Failed to update tier limits.')
+    onError: () => toast.error(l.updateFailed)
   });
 
   if (limitsQuery.isLoading) {
     return (
       <div className="py-24 text-center text-slate-400 animate-pulse text-xs font-sans">
-        Loading platform constraint limits...
+        {l.loading}
       </div>
     );
   }

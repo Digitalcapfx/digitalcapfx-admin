@@ -6,6 +6,9 @@ import flags from 'react-phone-number-input/flags'
 import { Search, ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import 'react-phone-number-input/style.css'
+import frLabels from 'react-phone-number-input/locale/fr.json'
+import enLabels from 'react-phone-number-input/locale/en.json'
+import { useI18n } from '@/i18n/I18nProvider'
 
 interface CountrySelectOption {
     value?: string;
@@ -23,6 +26,7 @@ const CountrySelect: React.FC<CountrySelectProps> = ({ value, onChange, options,
     const [isOpen, setIsOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const containerRef = useRef<HTMLDivElement>(null);
+    const { t } = useI18n();
 
     useEffect(() => {
         const handleOutsideClick = (e: MouseEvent) => {
@@ -64,7 +68,7 @@ const CountrySelect: React.FC<CountrySelectProps> = ({ value, onChange, options,
                         <ActiveFlag title={value || ''} />
                     </div>
                 ) : (
-                    <span className="text-xs font-semibold">Select</span>
+                    <span className="text-xs font-semibold">{t.ui.selectCountry}</span>
                 )}
                 {activeDialCode && (
                     <span className="text-xs font-medium text-slate-400 font-mono">
@@ -82,7 +86,7 @@ const CountrySelect: React.FC<CountrySelectProps> = ({ value, onChange, options,
                             type="text"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            placeholder="Search country or code..."
+                            placeholder={t.ui.searchCountry}
                             className="bg-black/40 border border-white/5 rounded-lg pl-8 pr-3 py-1.5 text-xs text-white placeholder-slate-650 focus:outline-none focus:border-primary-500/55 w-full font-sans"
                         />
                     </div>
@@ -130,7 +134,7 @@ const CountrySelect: React.FC<CountrySelectProps> = ({ value, onChange, options,
                              })
                         ) : (
                             <div className="text-center py-3 text-xs text-slate-500 font-sans">
-                                No results found
+                                {t.ui.noResults}
                             </div>
                         )}
                     </div>
@@ -152,7 +156,8 @@ export interface PhoneInputProps {
 }
 
 export const PhoneInput = React.forwardRef<any, PhoneInputProps>(
-    ({ value, onChange, placeholder = 'Enter phone number', label, error, required = false, disabled = false, className }, ref) => {
+    ({ value, onChange, placeholder, label, error, required = false, disabled = false, className }, ref) => {
+        const { locale, t } = useI18n();
         
         const getInitialCountry = (val: string): Country => {
             if (val && val.startsWith('+')) {
@@ -250,7 +255,8 @@ export const PhoneInput = React.forwardRef<any, PhoneInputProps>(
                         onCountryChange={(c) => {
                             if (c) setCountry(c);
                         }}
-                        placeholder={placeholder}
+                        placeholder={placeholder ?? t.ui.phonePlaceholder}
+                        labels={locale === 'fr' ? frLabels : enLabels}
                         disabled={disabled}
                         defaultCountry="NG"
                         international={false}

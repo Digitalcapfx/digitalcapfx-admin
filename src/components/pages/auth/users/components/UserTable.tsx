@@ -3,6 +3,7 @@
 import React from 'react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { useI18n } from '@/i18n/I18nProvider';
 
 interface UserTableProps {
   usersList: any[];
@@ -21,10 +22,12 @@ export function UserTable({
   onPageChange,
   onSelectUser,
 }: UserTableProps) {
+  const { t, intlLocale } = useI18n();
+  const tb = t.users.table;
   if (isLoading) {
     return (
       <div className="bg-[#0C1224] border border-white/5 rounded-3xl p-12 text-center text-xs text-slate-500 animate-pulse font-sans">
-        Loading directory entries...
+        {tb.loading}
       </div>
     );
   }
@@ -32,7 +35,7 @@ export function UserTable({
   if (usersList.length === 0) {
     return (
       <div className="bg-[#0C1224] border border-white/5 rounded-3xl p-12 text-center text-xs text-slate-500 font-sans">
-        No users match query specifications.
+        {tb.empty}
       </div>
     );
   }
@@ -44,21 +47,21 @@ export function UserTable({
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="border-b border-white/5 bg-white/[0.01] text-slate-400 uppercase font-bold text-[9px] tracking-wider select-none font-mono">
-                <th className="px-6 py-4">Name</th>
-                <th className="px-6 py-4">Contact</th>
-                <th className="px-6 py-4">Role</th>
-                <th className="px-6 py-4">Wallets</th>
-                <th className="px-6 py-4">KYC State</th>
-                <th className="px-6 py-4">Status</th>
-                <th className="px-6 py-4">Joined Date</th>
-                <th className="px-6 py-4 text-right">Actions</th>
+                <th className="px-6 py-4">{tb.name}</th>
+                <th className="px-6 py-4">{tb.contact}</th>
+                <th className="px-6 py-4">{tb.role}</th>
+                <th className="px-6 py-4">{tb.wallets}</th>
+                <th className="px-6 py-4">{tb.kyc}</th>
+                <th className="px-6 py-4">{tb.status}</th>
+                <th className="px-6 py-4">{tb.joined}</th>
+                <th className="px-6 py-4 text-right">{tb.actions}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/[0.03]">
               {usersList.map((user: any) => {
                 const firstName = user.firstName || user.first_name || '';
                 const lastName = user.lastName || user.last_name || '';
-                const fullName = [firstName, lastName].filter(Boolean).join(' ') || 'User Account';
+                const fullName = [firstName, lastName].filter(Boolean).join(' ') || tb.fallbackName;
 
                 const email = user.email;
                 const phone = user.phoneNumber || user.phone_number || user.phone;
@@ -83,23 +86,23 @@ export function UserTable({
                     <td className="px-6 py-4 font-semibold text-slate-400 capitalize">{role}</td>
 
                     <td className="px-6 py-4 font-mono text-slate-300">
-                      {accountCount !== undefined ? `${accountCount} Wallets` : 'N/A'}
+                      {accountCount !== undefined ? tb.walletCount(accountCount) : t.common.notAvailable}
                     </td>
 
                     <td className="px-6 py-4">
                       <Badge variant={kycStatus === 'approved' ? 'verified' : kycStatus === 'rejected' ? 'rejected' : ['submitted', 'under_review', 'processing'].includes(String(kycStatus).toLowerCase()) ? 'processing' : 'pending'}>
-                        {kycStatus}
+                        {t.common.status(kycStatus)}
                       </Badge>
                     </td>
 
                     <td className="px-6 py-4">
                       <Badge variant={isActive ? 'active' : 'inactive'}>
-                        {isActive ? 'Active' : 'Disabled'}
+                        {isActive ? tb.active : tb.disabled}
                       </Badge>
                     </td>
 
                     <td className="px-6 py-4 text-slate-400 font-mono text-[11px]">
-                      {createdAt ? new Date(createdAt).toLocaleDateString() : 'N/A'}
+                      {createdAt ? new Date(createdAt).toLocaleDateString(intlLocale) : t.common.notAvailable}
                     </td>
 
                     <td className="px-6 py-4 text-right">
@@ -107,7 +110,7 @@ export function UserTable({
                         onClick={() => onSelectUser(user.id)}
                         className="text-[10px] font-bold text-primary-400 hover:text-primary-300 hover:underline cursor-pointer"
                       >
-                        Inspect Profile
+                        {tb.inspect}
                       </button>
                     </td>
                   </tr>
@@ -121,7 +124,7 @@ export function UserTable({
       {/* Pagination Bar */}
       <div className="flex items-center justify-between text-xs px-2 select-none">
         <span className="text-slate-500 font-mono">
-          Page {page} • Total {total} users
+          {tb.pageTotal(page, total)}
         </span>
         <div className="flex space-x-2">
           <Button 
@@ -130,7 +133,7 @@ export function UserTable({
             disabled={page <= 1}
             onClick={() => onPageChange(page - 1)}
           >
-            Previous
+            {t.common.previous}
           </Button>
           <Button 
             size="small" 
@@ -138,7 +141,7 @@ export function UserTable({
             disabled={page * 10 >= total}
             onClick={() => onPageChange(page + 1)}
           >
-            Next
+            {t.common.next}
           </Button>
         </div>
       </div>

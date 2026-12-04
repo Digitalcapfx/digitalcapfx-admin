@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/Input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { ShieldAlert, Loader2, Shield } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useT } from '@/i18n/I18nProvider';
 
 interface StaffRbacModalProps {
   editingStaffId: string | null;
@@ -28,6 +29,9 @@ export function StaffRbacModal({
   permissionsGroups,
   departmentsList
 }: StaffRbacModalProps) {
+  const t = useT();
+  const f = t.staff.form;
+  const m = t.staff.rbacModal;
   const assignableRoles = rolesList.filter((r) => r.assignable !== false);
 
   const [role, setRole] = useState('');
@@ -122,23 +126,23 @@ export function StaffRbacModal({
         <DialogHeader className="border-b border-white/5 pb-3">
           <DialogTitle className="text-base font-bold text-white flex items-center space-x-2">
             <ShieldAlert className="h-5 w-5 text-primary-400" />
-            <span>Modify Staff Role & Permissions Matrix</span>
+            <span>{m.title}</span>
           </DialogTitle>
           <DialogDescription className="text-xs text-slate-400 font-mono">
-            {staffData.email ? `Configuring RBAC privileges for ${staffData.email}` : `Staff ID: ${editingStaffId}`}
+            {staffData.email ? m.configuring(staffData.email) : m.staffId(editingStaffId)}
           </DialogDescription>
         </DialogHeader>
 
         {staffDetailQuery.isLoading ? (
           <div className="py-16 text-center text-xs text-slate-400 animate-pulse space-y-2">
             <Loader2 className="h-8 w-8 text-primary-400 animate-spin mx-auto" />
-            <span>Fetching staff permission records...</span>
+            <span>{m.loading}</span>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5 text-left">
-                <label className="text-xs font-semibold text-slate-400 block tracking-wide select-none">Assigned Role</label>
+                <label className="text-xs font-semibold text-slate-400 block tracking-wide select-none">{f.role}</label>
                 <select
                   value={role}
                   onChange={(e) => handleRoleChange(e.target.value)}
@@ -153,13 +157,13 @@ export function StaffRbacModal({
               </div>
 
               <div className="space-y-1.5 text-left">
-                <label className="text-xs font-semibold text-slate-400 block tracking-wide select-none">Department (Optional)</label>
+                <label className="text-xs font-semibold text-slate-400 block tracking-wide select-none">{f.department}</label>
                 <select
                   value={department}
                   onChange={(e) => setDepartment(e.target.value)}
                   className="w-full h-[52px] rounded-[12px] bg-black/30 border border-white/10 px-4 text-xs text-white focus:outline-none focus:border-primary-500/80 cursor-pointer font-sans"
                 >
-                  <option value="">No Department</option>
+                  <option value="">{f.noDepartment}</option>
                   {departmentsList.map((d: any) => (
                     <option key={d.id || d.name} value={d.name}>{d.name}</option>
                   ))}
@@ -184,16 +188,16 @@ export function StaffRbacModal({
                 <div className="flex items-center justify-between">
                   <div>
                     <label className="text-xs font-bold text-white block select-none">
-                      Granted Permissions Matrix
+                      {f.matrix}
                     </label>
                     <span className="text-[10px] text-slate-400 block font-mono mt-0.5">
-                      Configure custom overrides or inherit role defaults.
+                      {m.matrixHint}
                     </span>
                   </div>
 
                   <div className="flex items-center space-x-3 text-[10px] font-mono">
                     <span className="text-primary-400 font-bold bg-primary-500/10 border border-primary-500/20 px-2 py-0.5 rounded-full">
-                      {selectedPermissions.length} Active Rules
+                      {f.activeRules(selectedPermissions.length)}
                     </span>
                     {selectedPermissions.length > 0 && (
                       <button
@@ -201,7 +205,7 @@ export function StaffRbacModal({
                         onClick={() => setSelectedPermissions([])}
                         className="font-bold text-rose-400 hover:underline cursor-pointer"
                       >
-                        Clear All
+                        {f.clearAll}
                       </button>
                     )}
                   </div>
@@ -233,7 +237,7 @@ export function StaffRbacModal({
                           <div className="flex items-center space-x-2">
                             <span className="text-xs font-bold text-white">{groupLabel}</span>
                             <span className="text-[9px] font-mono font-bold text-slate-400 bg-white/5 px-2 py-0.5 rounded-full">
-                              {isWildcardActive || isFullRootActive ? 'All Granted' : `${activeCount}/${actions.length} Granted`}
+                              {isWildcardActive || isFullRootActive ? f.allGranted : f.granted(activeCount, actions.length)}
                             </span>
                           </div>
 
@@ -245,7 +249,7 @@ export function StaffRbacModal({
                                 onChange={() => handleToggleGroupWildcard(group)}
                                 className="rounded border-white/10 text-amber-500 bg-black/40"
                               />
-                              <span className="font-bold">{wildcard} (All)</span>
+                              <span className="font-bold">{wildcard} ({f.all})</span>
                             </label>
                           )}
                         </div>
@@ -295,14 +299,14 @@ export function StaffRbacModal({
                 onClick={onClose}
                 disabled={isUpdating}
               >
-                Cancel
+                {t.common.cancel}
               </Button>
               <Button 
                 type="submit"
                 size="small" 
                 isLoading={isUpdating}
               >
-                Save Permission Matrix
+                {m.submit}
               </Button>
             </div>
           </form>

@@ -11,6 +11,7 @@ import {
   Activity, 
   AlertTriangle 
 } from 'lucide-react';
+import { useT } from '@/i18n/I18nProvider';
 
 interface MaintenanceScreenProps {
   message?: string;
@@ -23,9 +24,9 @@ export const MaintenanceScreen: React.FC<MaintenanceScreenProps> = ({
   onRefresh,
   isChecking = false,
 }) => {
-  const displayMessage =
-    message ||
-    'The service is currently undergoing scheduled maintenance. Please check back later.';
+  const t = useT();
+  const m = t.shell.maintenance;
+  const displayMessage = message || m.defaultMessage;
 
   return (
     <div className="min-h-screen w-full bg-[#050816] text-white flex flex-col items-center justify-center p-4 sm:p-6 relative overflow-hidden select-none">
@@ -49,7 +50,7 @@ export const MaintenanceScreen: React.FC<MaintenanceScreenProps> = ({
         <div className="flex items-center justify-center space-x-3 mb-2">
           <Image
             src="/DFXLogo.svg"
-            alt="DigitalCap FX Logo"
+            alt={t.shell.layout.logoAlt}
             width={160}
             height={36}
             className="h-8 sm:h-9 w-auto object-contain brightness-110 contrast-125"
@@ -64,7 +65,7 @@ export const MaintenanceScreen: React.FC<MaintenanceScreenProps> = ({
             <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
           </span>
           <span className="text-[11px] font-mono font-bold tracking-widest uppercase">
-            Admin Console Maintenance Mode
+            {m.badge}
           </span>
         </div>
 
@@ -83,7 +84,7 @@ export const MaintenanceScreen: React.FC<MaintenanceScreenProps> = ({
         {/* Main Content Info */}
         <div className="space-y-3 px-2">
           <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-white font-satoshi tracking-tight leading-snug">
-            System Under Scheduled Maintenance
+            {m.title}
           </h1>
           <p className="text-slate-300 text-xs sm:text-sm font-sans max-w-md mx-auto leading-relaxed">
             {displayMessage}
@@ -99,7 +100,7 @@ export const MaintenanceScreen: React.FC<MaintenanceScreenProps> = ({
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 h-11 px-6 rounded-2xl text-xs font-bold bg-brand-gradient text-white hover:opacity-95 shadow-lg shadow-primary-500/25 transition duration-200 cursor-pointer active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
             >
               <RefreshCw className={`w-4 h-4 ${isChecking ? 'animate-spin' : ''}`} />
-              <span>{isChecking ? 'Checking Status...' : 'Check System Status'}</span>
+              <span>{isChecking ? m.checking : m.check}</span>
             </button>
           )}
         </div>
@@ -111,8 +112,8 @@ export const MaintenanceScreen: React.FC<MaintenanceScreenProps> = ({
               <Server className="w-4 h-4" />
             </div>
             <div>
-              <p className="text-xs font-bold text-slate-200">Core Settlement Engine</p>
-              <p className="text-[11px] text-slate-400 leading-tight mt-0.5">Database migration & security patch deployment</p>
+              <p className="text-xs font-bold text-slate-200">{m.engineTitle}</p>
+              <p className="text-[11px] text-slate-400 leading-tight mt-0.5">{m.engineText}</p>
             </div>
           </div>
 
@@ -121,8 +122,8 @@ export const MaintenanceScreen: React.FC<MaintenanceScreenProps> = ({
               <ShieldCheck className="w-4 h-4" />
             </div>
             <div>
-              <p className="text-xs font-bold text-slate-200">Data & Vault Security</p>
-              <p className="text-[11px] text-slate-400 leading-tight mt-0.5">All customer ledgers & wallets are 100% secure</p>
+              <p className="text-xs font-bold text-slate-200">{m.securityTitle}</p>
+              <p className="text-[11px] text-slate-400 leading-tight mt-0.5">{m.securityText}</p>
             </div>
           </div>
         </div>
@@ -130,11 +131,11 @@ export const MaintenanceScreen: React.FC<MaintenanceScreenProps> = ({
         {/* Security Footer */}
         <div className="pt-4 border-t border-white/5 flex flex-wrap items-center justify-center gap-2 text-[10px] text-slate-500 font-mono">
           <Lock className="w-3 h-3 text-slate-500" />
-          <span>DigitalCap FX Operations & Compliance Infrastructure</span>
+          <span>{m.footer}</span>
           <span className="hidden sm:inline">•</span>
           <span className="flex items-center gap-1">
             <Activity className="w-3 h-3 text-amber-500" />
-            <span>Telemetry Active</span>
+            <span>{m.telemetry}</span>
           </span>
         </div>
 

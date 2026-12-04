@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { ConfirmModal } from '@/components/shared/ConfirmModal';
 import { Building2, Plus, Edit, Trash2, Users } from 'lucide-react';
 import { toast } from 'sonner';
+import { useI18n } from '@/i18n/I18nProvider';
 
 interface DepartmentsSectionProps {
   departmentsList: any[];
@@ -29,6 +30,8 @@ export function DepartmentsSection({
   isUpdatePending,
   isDeletePending
 }: DepartmentsSectionProps) {
+  const { t, intlLocale } = useI18n();
+  const d = t.staff.departments;
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingDept, setEditingDept] = useState<any | null>(null);
   const [deletingDept, setDeletingDept] = useState<any | null>(null);
@@ -52,7 +55,7 @@ export function DepartmentsSection({
   const handleCreateSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
-      toast.error('Department name is required.');
+      toast.error(d.nameRequired);
       return;
     }
     onCreateDepartment({
@@ -78,7 +81,7 @@ export function DepartmentsSection({
   if (isLoading) {
     return (
       <div className="bg-[#0C1224] border border-white/5 rounded-3xl p-12 text-center text-xs text-slate-400 animate-pulse font-sans">
-        Loading admin departments...
+        {d.loading}
       </div>
     );
   }
@@ -90,10 +93,10 @@ export function DepartmentsSection({
         <div>
           <h4 className="font-bold text-sm text-white flex items-center space-x-2">
             <Building2 className="h-4 w-4 text-cyan-400" />
-            <span>Admin Departments ({departmentsList.length})</span>
+            <span>{d.title(departmentsList.length)}</span>
           </h4>
           <p className="text-xs text-slate-400 mt-0.5">
-            Organize staff members into functional team departments.
+            {d.subtitle}
           </p>
         </div>
 
@@ -102,20 +105,20 @@ export function DepartmentsSection({
           leftIcon={<Plus className="h-4 w-4" />}
           onClick={handleOpenCreate}
         >
-          Create Department
+          {d.create}
         </Button>
       </div>
 
       {/* Grid of Department Cards */}
       {departmentsList.length === 0 ? (
         <div className="bg-[#0C1224] border border-white/5 rounded-3xl p-12 text-center text-xs text-slate-500 font-sans">
-          No departments configured yet. Click "Create Department" to add one.
+          {d.empty}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {departmentsList.map((dept: any) => {
             const id = dept.id;
-            const deptName = dept.name || 'Department';
+            const deptName = dept.name || d.fallbackName;
             const deptDesc = dept.description || '';
             const staffCount = dept.staffCount !== undefined ? dept.staffCount : dept.staff_count || 0;
             const createdAt = dept.createdAt || dept.created_at;
@@ -131,7 +134,7 @@ export function DepartmentsSection({
 
                     <span className="text-[10px] font-mono font-bold bg-cyan-500/10 border border-cyan-500/20 text-cyan-300 px-2 py-0.5 rounded-full flex items-center space-x-1">
                       <Users className="h-3 w-3" />
-                      <span>{staffCount} Members</span>
+                      <span>{d.members(staffCount)}</span>
                     </span>
                   </div>
 
@@ -144,7 +147,7 @@ export function DepartmentsSection({
 
                 <div className="pt-3 border-t border-white/5 flex items-center justify-between text-xs">
                   <span className="font-mono text-[10px] text-slate-500">
-                    {createdAt ? new Date(createdAt).toLocaleDateString() : 'Active Department'}
+                    {createdAt ? new Date(createdAt).toLocaleDateString(intlLocale) : d.activeDept}
                   </span>
 
                   <div className="flex items-center space-x-3">
@@ -153,7 +156,7 @@ export function DepartmentsSection({
                       className="flex items-center space-x-1 font-bold text-primary-400 hover:text-primary-300 hover:underline cursor-pointer"
                     >
                       <Edit className="h-3.5 w-3.5" />
-                      <span>Edit</span>
+                      <span>{t.common.edit}</span>
                     </button>
 
                     <button
@@ -161,7 +164,7 @@ export function DepartmentsSection({
                       className="flex items-center space-x-1 font-bold text-rose-400 hover:text-rose-300 hover:underline cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
-                      <span>Delete</span>
+                      <span>{t.common.delete}</span>
                     </button>
                   </div>
                 </div>
@@ -177,25 +180,25 @@ export function DepartmentsSection({
           <DialogHeader className="border-b border-white/5 pb-3">
             <DialogTitle className="text-base font-bold text-white flex items-center space-x-2">
               <Building2 className="h-5 w-5 text-cyan-400" />
-              <span>Create Department</span>
+              <span>{d.create}</span>
             </DialogTitle>
             <DialogDescription className="text-xs text-slate-400">
-              Add a new department category for organizing staff members.
+              {d.createDesc}
             </DialogDescription>
           </DialogHeader>
 
           <form onSubmit={handleCreateSubmit} className="space-y-4">
             <Input 
-              label="Department Name" 
-              placeholder="e.g. Compliance, Risk & Fraud, Finance" 
+              label={d.name} 
+              placeholder={d.namePlaceholder} 
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
             />
 
             <Input 
-              label="Description (Optional)" 
-              placeholder="Describe department responsibilities..." 
+              label={d.description} 
+              placeholder={d.descriptionPlaceholder} 
               value={description}
               onChange={(e) => setDescription(e.target.value)}
             />
@@ -208,14 +211,14 @@ export function DepartmentsSection({
                 onClick={() => setIsCreateOpen(false)}
                 disabled={isCreatePending}
               >
-                Cancel
+                {t.common.cancel}
               </Button>
               <Button 
                 type="submit" 
                 size="small" 
                 isLoading={isCreatePending}
               >
-                Create Department
+                {d.create}
               </Button>
             </div>
           </form>
@@ -229,25 +232,25 @@ export function DepartmentsSection({
             <DialogHeader className="border-b border-white/5 pb-3">
               <DialogTitle className="text-base font-bold text-white flex items-center space-x-2">
                 <Building2 className="h-5 w-5 text-cyan-400" />
-                <span>Edit Department</span>
+                <span>{d.editTitle}</span>
               </DialogTitle>
               <DialogDescription className="text-xs text-slate-400 font-mono">
-                Department ID: {editingDept.id}
+                {d.deptId(editingDept.id)}
               </DialogDescription>
             </DialogHeader>
 
             <form onSubmit={handleEditSubmit} className="space-y-4">
               <Input 
-                label="Department Name" 
-                placeholder="e.g. Compliance, Risk & Fraud, Finance" 
+                label={d.name} 
+                placeholder={d.namePlaceholder} 
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
               />
 
               <Input 
-                label="Description (Optional)" 
-                placeholder="Describe department responsibilities..." 
+                label={d.description} 
+                placeholder={d.descriptionPlaceholder} 
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
               />
@@ -260,14 +263,14 @@ export function DepartmentsSection({
                   onClick={() => setEditingDept(null)}
                   disabled={isUpdatePending}
                 >
-                  Cancel
+                  {t.common.cancel}
                 </Button>
                 <Button 
                   type="submit" 
                   size="small" 
                   isLoading={isUpdatePending}
                 >
-                  Save Changes
+                  {d.saveChanges}
                 </Button>
               </div>
             </form>
@@ -284,10 +287,10 @@ export function DepartmentsSection({
             onDeleteDepartment(deletingDept.id);
             setDeletingDept(null);
           }}
-          title="Delete Department"
-          description={`Are you sure you want to delete the "${deletingDept.name}" department? Assigned staff members will need to be reassigned.`}
+          title={d.deleteTitle}
+          description={d.deleteDesc(deletingDept.name)}
           variant="danger"
-          confirmText="Delete Department"
+          confirmText={d.deleteTitle}
           isLoading={isDeletePending}
         />
       )}

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/Button';
 import { Shield, ArrowRight, Loader2, CheckCircle, Eye } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useT } from '@/i18n/I18nProvider';
 
 interface RecentKycQueueProps {
   kycList: any[];
@@ -26,6 +27,7 @@ export function RecentKycQueue({
   selectedUserId
 }: RecentKycQueueProps) {
   const recentList = kycList.slice(0, 10);
+  const q = useT().overview.kycQueue;
 
   return (
     <div className="lg:col-span-7 bg-[#0C1224] border border-white/5 rounded-3xl p-6 shadow-2xl space-y-5 text-left">
@@ -37,12 +39,12 @@ export function RecentKycQueue({
           </div>
           <div>
             <div className="flex items-center space-x-2">
-              <h4 className="font-bold text-sm text-white">Pending KYC Verification Requests</h4>
+              <h4 className="font-bold text-sm text-white">{q.title}</h4>
               <span className="text-[9px] font-extrabold px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 font-mono">
-                Recent 10
+                {q.recent}
               </span>
             </div>
-            <p className="text-xs text-slate-400 mt-0.5">Recent customer submissions awaiting admin verification</p>
+            <p className="text-xs text-slate-400 mt-0.5">{q.subtitle}</p>
           </div>
         </div>
 
@@ -50,7 +52,7 @@ export function RecentKycQueue({
           href="/kyc"
           className="text-xs font-bold text-primary-400 hover:text-primary-300 hover:underline flex items-center space-x-1 transition"
         >
-          <span>View Hub ({totalCount})</span>
+          <span>{q.viewHub(totalCount)}</span>
           <ArrowRight className="h-3.5 w-3.5" />
         </Link>
       </div>
@@ -58,12 +60,12 @@ export function RecentKycQueue({
       {isLoading ? (
         <div className="py-12 text-center text-xs text-slate-400 space-y-2 animate-pulse">
           <Loader2 className="h-6 w-6 text-primary-400 animate-spin mx-auto" />
-          <span>Fetching pending verification queue...</span>
+          <span>{q.loading}</span>
         </div>
       ) : recentList.length === 0 ? (
         <div className="py-12 text-center text-xs text-slate-500 space-y-2">
           <CheckCircle className="h-8 w-8 text-emerald-500/40 mx-auto" />
-          <span className="block font-semibold text-slate-400">All customer KYC applications are fully processed!</span>
+          <span className="block font-semibold text-slate-400">{q.allDone}</span>
         </div>
       ) : (
         <div className="space-y-3">
@@ -77,7 +79,7 @@ export function RecentKycQueue({
             const firstName = kyc.firstName || kyc.first_name || '';
             const lastName = kyc.lastName || kyc.last_name || '';
             const companyName = kyc.companyName || kyc.company_name || '';
-            const nameStr = [firstName, lastName].filter(Boolean).join(' ') || companyName || 'User Account';
+            const nameStr = [firstName, lastName].filter(Boolean).join(' ') || companyName || q.fallbackName;
 
             // Filter out empty or N/A values so ONLY available information is displayed
             const availableDetails = [
@@ -99,7 +101,7 @@ export function RecentKycQueue({
                         "text-[8px] font-extrabold uppercase px-2 py-0.2 rounded-full border font-mono tracking-wider",
                         isBizAccount ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400" : "bg-primary-500/10 border-primary-500/20 text-primary-400"
                       )}>
-                        {isBizAccount ? 'BUSINESS' : 'INDIVIDUAL'}
+                        {isBizAccount ? q.business : q.individual}
                       </span>
                     )}
                   </div>
@@ -124,7 +126,7 @@ export function RecentKycQueue({
                     className="text-xs font-bold rounded-xl h-8 px-3"
                     leftIcon={<Eye className="h-3 w-3" />}
                   >
-                    Review
+                    {q.review}
                   </Button>
 
                   <Button
@@ -133,7 +135,7 @@ export function RecentKycQueue({
                     isLoading={isApprovePending && selectedUserId === userIdVal}
                     className="text-xs font-bold rounded-xl h-8 px-3"
                   >
-                    Approve
+                    {q.approve}
                   </Button>
                 </div>
               </div>

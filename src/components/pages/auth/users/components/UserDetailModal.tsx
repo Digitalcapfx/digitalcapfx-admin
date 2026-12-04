@@ -11,6 +11,7 @@ import { Loader2, DollarSign, Edit, ShieldAlert, CheckCircle } from 'lucide-reac
 import { formatCurrencyByLocale } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { AdminBalanceChangeRequest, AdminUpdateBankingRequest } from '@/services/admin.service';
+import { useI18n } from '@/i18n/I18nProvider';
 
 interface UserDetailModalProps {
   selectedUserId: string | null;
@@ -63,6 +64,8 @@ export function UserDetailModal({
   isUpdateBankingPending,
   isToggleAccountStatusPending,
 }: UserDetailModalProps) {
+  const { t, intlLocale } = useI18n();
+  const d = t.users.detail;
   const [modalTab, setModalTab] = useState<'profile' | 'wallets' | 'transactions' | 'limits'>('profile');
   const [txPage, setTxPage] = useState(1);
 
@@ -158,11 +161,16 @@ export function UserDetailModal({
     });
   };
 
+  // A delta may be negative; an absolute balance may not. A lone '-' is still being typed.
+  const parsedBalanceAmount = Number(balanceAmount);
+  const isBalanceAmountValid =
+    balanceAmount !== '' && Number.isFinite(parsedBalanceAmount) && (balanceMode === 'adjust' || parsedBalanceAmount >= 0);
+
   const handleBalanceSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!balanceModalState || !onUpdateBalance) return;
+    if (!balanceModalState || !onUpdateBalance || !isBalanceAmountValid) return;
     onUpdateBalance(balanceModalState.currency, {
-      amount: Number(balanceAmount || 0),
+      amount: parsedBalanceAmount,
       mode: balanceMode,
       reason: balanceReason,
     });
@@ -181,7 +189,7 @@ export function UserDetailModal({
   const u = userDetailQuery.data?.data || userDetailQuery.data || {};
   const firstName = u.firstName || u.first_name || '';
   const lastName = u.lastName || u.last_name || '';
-  const fullName = u.full_name || [firstName, lastName].filter(Boolean).join(' ') || 'User Profile';
+  const fullName = u.full_name || [firstName, lastName].filter(Boolean).join(' ') || d.fallbackName;
   const email = u.email;
   const phone = u.phone_number || u.phoneNumber || u.phone;
   const contactStr = [email, phone].filter(Boolean).join(' • ');
@@ -207,18 +215,18 @@ export function UserDetailModal({
         {userDetailQuery.isLoading ? (
           <div className="py-24 text-center text-xs text-slate-400 animate-pulse space-y-2">
             <Loader2 className="h-8 w-8 text-primary-400 animate-spin mx-auto" />
-            <span>Fetching user profile record...</span>
+            <span>{d.loading}</span>
           </div>
         ) : !userDetailQuery.data ? (
           <div className="py-12 text-center text-slate-400 text-xs">
-            <p>Failed to retrieve detailed user profile record.</p>
+            <p>{d.loadFailed}</p>
             <Button 
               size="small" 
               variant="ghost" 
               className="mt-3" 
               onClick={onClose}
             >
-              Close Window
+              {d.closeWindow}
             </Button>
           </div>
         ) : (
@@ -237,10 +245,10 @@ export function UserDetailModal({
             {/* Sub-tabs menu inside inspector */}
             <div className="flex space-x-4 border-b border-white/5 pb-2">
               {([
-                { id: 'profile', label: 'Profile' },
-                { id: 'wallets', label: 'Wallets & Ledger Accounts' },
-                { id: 'transactions', label: 'Transactions' },
-                { id: 'limits', label: 'Limits Override' }
+                { id: 'profile', label: d.tabs.profile },
+                { id: 'wallets', label: d.tabs.wallets },
+                { id: 'transactions', label: d.tabs.transactions },
+                { id: 'limits', label: d.tabs.limits }
               ] as const).map((tab) => (
                 <button
                   key={tab.id}
@@ -263,66 +271,66 @@ export function UserDetailModal({
                 <div className="space-y-5">
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-xs bg-black/20 p-4 rounded-2xl border border-white/5">
                     <div>
-                      <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">KYC State</span>
+                      <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">{d.kycState}</span>
                       <Badge variant={kycStatus === 'approved' ? 'verified' : kycStatus === 'rejected' ? 'rejected' : ['submitted', 'under_review', 'processing'].includes(String(kycStatus).toLowerCase()) ? 'processing' : 'pending'}>
-                        {kycStatus}
+                        {t.common.status(kycStatus)}
                       </Badge>
                     </div>
 
                     <div>
-                      <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">Account Status</span>
+                      <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">{d.accountStatus}</span>
                       <Badge variant={isActive ? 'active' : 'inactive'}>
-                        {isActive ? 'Active' : 'Disabled'}
+                        {isActive ? t.users.table.active : t.users.table.disabled}
                       </Badge>
                     </div>
 
                     {currentTier && (
                       <div>
-                        <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">Effective Tier</span>
+                        <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">{d.tier}</span>
                         <span className="font-bold text-primary-400 uppercase text-xs">{currentTier}</span>
                       </div>
                     )}
 
                     {u.role && (
                       <div>
-                        <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">Role</span>
+                        <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">{d.role}</span>
                         <span className="font-semibold text-slate-300 capitalize">{u.role}</span>
                       </div>
                     )}
 
                     {u.auth_provider && (
                       <div>
-                        <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">Auth Method</span>
+                        <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">{d.authMethod}</span>
                         <span className="font-semibold text-slate-300 uppercase">{u.auth_provider}</span>
                       </div>
                     )}
 
                     {u.created_at && (
                       <div>
-                        <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">Member Since</span>
-                        <span className="font-semibold text-slate-300 font-mono text-[11px]">{new Date(u.created_at).toLocaleDateString()}</span>
+                        <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">{d.memberSince}</span>
+                        <span className="font-semibold text-slate-300 font-mono text-[11px]">{new Date(u.created_at).toLocaleDateString(intlLocale)}</span>
                       </div>
                     )}
 
                     {u.tx_count !== undefined && (
                       <div>
-                        <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">Total Transactions</span>
+                        <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">{d.txCount}</span>
                         <span className="font-semibold text-white font-mono text-xs">{u.tx_count}</span>
                       </div>
                     )}
 
                     {u.tx_volume !== undefined && (
                       <div>
-                        <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">Total Volume ($)</span>
+                        <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">{d.txVolume}</span>
                         <span className="font-bold text-emerald-400 font-mono text-xs">${u.tx_volume}</span>
                       </div>
                     )}
 
                     {u.has_caas_wallet !== undefined && (
                       <div>
-                        <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">CaaS Smart Wallet</span>
+                        <span className="text-[9px] text-slate-500 font-bold uppercase block font-mono">{d.caasWallet}</span>
                         <span className={`font-bold text-xs uppercase ${u.has_caas_wallet ? 'text-emerald-400' : 'text-slate-500'}`}>
-                          {u.has_caas_wallet ? 'Provisioned' : 'Not Provisioned'}
+                          {u.has_caas_wallet ? d.provisioned : d.notProvisioned}
                         </span>
                       </div>
                     )}
@@ -330,21 +338,19 @@ export function UserDetailModal({
 
                   {/* Operational Override Toggles */}
                   <div className="space-y-3.5 border-t border-white/5 pt-4">
-                    <span className="text-[9px] text-slate-500 font-bold uppercase tracking-wider block font-mono">Administrative Overrides</span>
+                    <span className="text-[9px] text-slate-500 font-bold uppercase tracking-wider block font-mono">{d.overrides}</span>
                     
                     <div className="flex items-center justify-between p-3.5 bg-white/5 border border-white/5 rounded-2xl text-xs">
                       <div>
-                        <span className="font-bold text-white block">Status Access Toggle</span>
-                        <span className="text-[10px] text-slate-400 block">Enables or blocks user's entry session to the platform</span>
+                        <span className="font-bold text-white block">{d.accessToggle}</span>
+                        <span className="text-[10px] text-slate-400 block">{d.accessToggleHint}</span>
                       </div>
                       <Switch 
                         checked={Boolean(isActive)}
                         onChange={(chk) => setConfirmModalState({
                           type: 'toggle',
-                          title: chk ? 'Enable User Account' : 'Disable User Account',
-                          description: chk 
-                            ? `Are you sure you want to enable ${fullName}? The user will regain access to their account.`
-                            : `Are you sure you want to disable ${fullName}? The user will be immediately logged out and blocked from accessing their account.`,
+                          title: chk ? d.enableTitle : d.disableTitle,
+                          description: chk ? d.enableDesc(fullName) : d.disableDesc(fullName),
                           variant: chk ? 'primary' : 'danger',
                           payload: { id: u.id || selectedUserId, active: chk }
                         })}
@@ -353,15 +359,15 @@ export function UserDetailModal({
 
                     <div className="flex items-center justify-between p-3.5 bg-white/5 border border-white/5 rounded-2xl text-xs">
                       <div>
-                        <span className="font-bold text-white block">Business Profile Toggle</span>
-                        <span className="text-[10px] text-slate-400 block">Upgrades user account level limits to Business tier</span>
+                        <span className="font-bold text-white block">{d.businessToggle}</span>
+                        <span className="text-[10px] text-slate-400 block">{d.businessToggleHint}</span>
                       </div>
                       <Switch 
                         checked={isBizAccount}
                         onChange={(chk) => setConfirmModalState({
                           type: 'accountType',
-                          title: 'Change Account Type',
-                          description: `Are you sure you want to change ${fullName}'s account type to ${chk ? 'Business' : 'Individual'}? This will modify their tier limits.`,
+                          title: d.accountTypeTitle,
+                          description: d.accountTypeDesc(fullName, chk),
                           variant: 'warning',
                           payload: { id: u.id || selectedUserId, accountType: chk ? 'business' : 'individual' }
                         })}
@@ -373,8 +379,8 @@ export function UserDetailModal({
                   <div className="border-t border-white/5 pt-4 space-y-3">
                     <div className="flex justify-between items-center bg-rose-500/5 p-4 rounded-2xl border border-rose-500/10">
                       <div>
-                        <span className="font-bold text-rose-400 text-xs block">Danger Zone: Reset KYC</span>
-                        <span className="text-[10px] text-slate-400 block">Deletes current documents so the user can re-upload them.</span>
+                        <span className="font-bold text-rose-400 text-xs block">{d.resetZone}</span>
+                        <span className="text-[10px] text-slate-400 block">{d.resetZoneHint}</span>
                       </div>
                       <Button 
                         variant="destructive" 
@@ -382,21 +388,21 @@ export function UserDetailModal({
                         isLoading={isResetKycPending}
                         onClick={() => setConfirmModalState({
                           type: 'resetKyc',
-                          title: 'Reset Customer KYC Status',
-                          description: `Are you sure you want to completely reset KYC documents for ${fullName}? This action is irreversible.`,
+                          title: d.resetTitle,
+                          description: d.resetDesc(fullName),
                           variant: 'danger',
                           payload: u.id || selectedUserId
                         })}
                       >
-                        Reset KYC
+                        {d.reset}
                       </Button>
                     </div>
 
                     {onDeleteUser && (
                       <div className="flex justify-between items-center bg-rose-500/10 p-4 rounded-2xl border border-rose-500/20">
                         <div>
-                          <span className="font-bold text-rose-400 text-xs block">Danger Zone: Delete User Account</span>
-                          <span className="text-[10px] text-slate-400 block">Hard-deletes user profile, wallets, KYC records, and transaction logs permanently.</span>
+                          <span className="font-bold text-rose-400 text-xs block">{d.deleteZone}</span>
+                          <span className="text-[10px] text-slate-400 block">{d.deleteZoneHint}</span>
                         </div>
                         <Button 
                           variant="destructive" 
@@ -407,7 +413,7 @@ export function UserDetailModal({
                           }}
                           className="bg-rose-600 hover:bg-rose-700 font-bold"
                         >
-                          Delete User
+                          {d.delete}
                         </Button>
                       </div>
                     )}
@@ -420,12 +426,12 @@ export function UserDetailModal({
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <span className="text-[9px] text-slate-500 font-bold uppercase tracking-wider block font-mono">
-                      Customer Ledger Accounts & Banking Details
+                      {d.ledgerTitle}
                     </span>
                     {customerAccountsQuery?.isFetching && (
                       <span className="text-[9px] text-primary-400 animate-pulse font-mono flex items-center space-x-1">
                         <Loader2 className="h-3 w-3 animate-spin inline" />
-                        <span>Syncing...</span>
+                        <span>{d.syncing}</span>
                       </span>
                     )}
                   </div>
@@ -433,7 +439,7 @@ export function UserDetailModal({
                   {accountsList.length > 0 ? (
                     <div className="space-y-3">
                       {accountsList.map((acc: any, idx: number) => {
-                        const accNo = acc.account_number || acc.accountNumber || acc.nomba_bank_account_number || 'N/A';
+                        const accNo = acc.account_number || acc.accountNumber || acc.nomba_bank_account_number || t.common.notAvailable;
                         const bal = acc.balance !== undefined ? acc.balance : '0.00';
                         const curr = acc.currency || 'USD';
                         const statusStr = (acc.status || (acc.is_active !== false ? 'active' : 'inactive')).toLowerCase();
@@ -443,9 +449,9 @@ export function UserDetailModal({
                           <div key={acc.id || idx} className="p-4 bg-white/5 border border-white/5 rounded-2xl space-y-3 text-xs">
                             <div className="flex items-center justify-between border-b border-white/5 pb-2.5">
                               <div className="flex items-center space-x-2.5">
-                                <span className="font-bold text-white uppercase text-sm">{curr} Account</span>
+                                <span className="font-bold text-white uppercase text-sm">{d.accountOf(curr)}</span>
                                 <Badge variant={isAccActive ? 'active' : 'inactive'}>
-                                  {isAccActive ? 'Active' : 'Disabled'}
+                                  {isAccActive ? t.users.table.active : t.users.table.disabled}
                                 </Badge>
                               </div>
 
@@ -465,7 +471,7 @@ export function UserDetailModal({
                             {/* Banking metadata details */}
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10.5px] bg-black/20 p-2.5 rounded-xl">
                               <div>
-                                <span className="text-[8.5px] text-slate-500 uppercase font-mono block">Account No</span>
+                                <span className="text-[8.5px] text-slate-500 uppercase font-mono block">{d.accountNo}</span>
                                 <span className="font-mono font-bold text-slate-200">{accNo}</span>
                               </div>
                               {acc.iban && (
@@ -476,13 +482,13 @@ export function UserDetailModal({
                               )}
                               {acc.sort_code && (
                                 <div>
-                                  <span className="text-[8.5px] text-slate-500 uppercase font-mono block">Sort Code</span>
+                                  <span className="text-[8.5px] text-slate-500 uppercase font-mono block">{d.sortCode}</span>
                                   <span className="font-mono font-bold text-slate-200">{acc.sort_code}</span>
                                 </div>
                               )}
                               {acc.nomba_bank_name && (
                                 <div>
-                                  <span className="text-[8.5px] text-slate-500 uppercase font-mono block">Bank Name</span>
+                                  <span className="text-[8.5px] text-slate-500 uppercase font-mono block">{d.bankName}</span>
                                   <span className="font-bold text-slate-200 truncate block">{acc.nomba_bank_name}</span>
                                 </div>
                               )}
@@ -510,7 +516,7 @@ export function UserDetailModal({
                                   }}
                                 >
                                   <Edit className="h-3 w-3 mr-1" />
-                                  Edit Banking
+                                  {d.editBanking}
                                 </Button>
                               )}
 
@@ -527,7 +533,7 @@ export function UserDetailModal({
                                   }}
                                 >
                                   <DollarSign className="h-3 w-3 mr-1" />
-                                  Adjust Balance
+                                  {d.adjustBalance}
                                 </Button>
                               )}
                             </div>
@@ -536,7 +542,7 @@ export function UserDetailModal({
                       })}
                     </div>
                   ) : (
-                    <p className="text-[10px] text-slate-500 italic">No ledger accounts initialized for this customer.</p>
+                    <p className="text-[10px] text-slate-500 italic">{d.noAccounts}</p>
                   )}
                 </div>
               )}
@@ -545,13 +551,13 @@ export function UserDetailModal({
               {modalTab === 'transactions' && (
                 <div className="space-y-4">
                   {userTxQuery.isLoading ? (
-                    <div className="py-12 text-center text-xs text-slate-400 animate-pulse">Loading transaction records...</div>
+                    <div className="py-12 text-center text-xs text-slate-400 animate-pulse">{d.txLoading}</div>
                   ) : (() => {
                     const txResponse = userTxQuery.data?.data || {};
                     const txList = txResponse.transactions || (Array.isArray(txResponse) ? txResponse : []);
 
                     if (!userTxQuery.data?.success || !Array.isArray(txList) || txList.length === 0) {
-                      return <p className="text-[10px] text-slate-500 italic text-center py-6">No transaction history recorded for this user.</p>;
+                      return <p className="text-[10px] text-slate-500 italic text-center py-6">{d.txEmpty}</p>;
                     }
 
                     return (
@@ -560,23 +566,23 @@ export function UserDetailModal({
                           <table className="w-full text-left text-[11px]">
                             <thead>
                               <tr className="border-b border-white/5 bg-white/[0.01] text-slate-400 uppercase font-bold text-[9px] tracking-wider select-none font-mono">
-                                <th className="px-4 py-3">Time</th>
-                                <th className="px-4 py-3">Type</th>
-                                <th className="px-4 py-3">Amount</th>
-                                <th className="px-4 py-3">Status</th>
+                                <th className="px-4 py-3">{d.txTime}</th>
+                                <th className="px-4 py-3">{d.txType}</th>
+                                <th className="px-4 py-3">{d.txAmount}</th>
+                                <th className="px-4 py-3">{d.txStatus}</th>
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-white/[0.02]">
                               {txList.map((tx: any) => (
                                 <tr key={tx.id} className="hover:bg-white/[0.01]">
-                                  <td className="px-4 py-2.5 font-mono text-slate-400">{new Date(tx.createdAt || tx.created_at).toLocaleString()}</td>
+                                  <td className="px-4 py-2.5 font-mono text-slate-400">{new Date(tx.createdAt || tx.created_at).toLocaleString(intlLocale)}</td>
                                   <td className="px-4 py-2.5 font-bold text-white capitalize">{tx.type}</td>
                                   <td className="px-4 py-2.5 font-mono font-bold text-slate-200">
                                     {formatCurrencyByLocale(tx.amount, tx.currency || 'USD')}
                                   </td>
                                   <td className="px-4 py-2.5">
                                     <Badge variant={tx.status === 'completed' ? 'verified' : tx.status === 'failed' ? 'rejected' : 'processing'}>
-                                      {tx.status}
+                                      {t.common.status(tx.status)}
                                     </Badge>
                                   </td>
                                 </tr>
@@ -587,7 +593,7 @@ export function UserDetailModal({
 
                         {/* Pagination controls for modal transactions */}
                         <div className="flex items-center justify-between text-[10px]">
-                          <span className="text-slate-500 font-mono">Page {txPage}</span>
+                          <span className="text-slate-500 font-mono">{d.page(txPage)}</span>
                           <div className="flex space-x-2">
                             <Button 
                               size="small" 
@@ -596,7 +602,7 @@ export function UserDetailModal({
                               onClick={() => setTxPage(txPage - 1)}
                               className="h-7 text-[10px]"
                             >
-                              Prev
+                              {t.common.previous}
                             </Button>
                             <Button 
                               size="small" 
@@ -605,7 +611,7 @@ export function UserDetailModal({
                               onClick={() => setTxPage(txPage + 1)}
                               className="h-7 text-[10px]"
                             >
-                              Next
+                              {t.common.next}
                             </Button>
                           </div>
                         </div>
@@ -619,21 +625,21 @@ export function UserDetailModal({
               {modalTab === 'limits' && (
                 <div className="space-y-4">
                   {userLimitsQuery.isLoading ? (
-                    <div className="py-12 text-center text-xs text-slate-400 animate-pulse">Loading effective user limits...</div>
+                    <div className="py-12 text-center text-xs text-slate-400 animate-pulse">{d.limitsLoading}</div>
                   ) : (
                     <form onSubmit={handleApplyOverridesSubmit} className="space-y-4">
                       <div className="bg-white/5 p-4 rounded-2xl border border-white/5 space-y-3.5">
-                        <span className="text-[10px] font-bold text-white uppercase block tracking-wider font-mono">Effective Constraints & Tier Limits</span>
+                        <span className="text-[10px] font-bold text-white uppercase block tracking-wider font-mono">{d.effective}</span>
                         
                         <div className="grid grid-cols-2 gap-4">
                           <div className="p-3 bg-black/20 rounded-xl">
-                            <span className="text-[9px] text-slate-500 block">Effective Daily Vol</span>
+                            <span className="text-[9px] text-slate-500 block">{d.effectiveDaily}</span>
                             <span className="font-mono text-xs font-bold text-white">
                               {formatCurrencyByLocale(effectiveLimits.daily_withdrawal_usd !== undefined ? effectiveLimits.daily_withdrawal_usd : effectiveLimits.dailyWithdrawalUsd || 0, 'USD')}
                             </span>
                           </div>
                           <div className="p-3 bg-black/20 rounded-xl">
-                            <span className="text-[9px] text-slate-500 block">Effective Per-Tx Limit</span>
+                            <span className="text-[9px] text-slate-500 block">{d.effectivePerTx}</span>
                             <span className="font-mono text-xs font-bold text-white">
                               {formatCurrencyByLocale(effectiveLimits.per_transaction_usd !== undefined ? effectiveLimits.per_transaction_usd : effectiveLimits.perTransactionUsd || 0, 'USD')}
                             </span>
@@ -644,41 +650,41 @@ export function UserDetailModal({
                       {/* Overrides form inputs with NumberInput */}
                       <div className="grid grid-cols-2 gap-4">
                         <NumberInput 
-                          label="Daily Transaction Count" 
-                          placeholder="Inherited"
+                          label={d.dailyTxCount} 
+                          placeholder={d.inherited}
                           value={limitDailyTxCount}
                           onChange={(val) => setLimitDailyTxCount(val)}
                         />
                         <NumberInput 
-                          label="Daily Withdrawal ($)" 
-                          placeholder="Inherited"
+                          label={d.dailyWithdrawal} 
+                          placeholder={d.inherited}
                           value={limitDailyWithdrawalUsd}
                           onChange={(val) => setLimitDailyWithdrawalUsd(val)}
                         />
                         <NumberInput 
-                          label="Max Balance Cap ($)" 
-                          placeholder="Inherited"
+                          label={d.maxBalance} 
+                          placeholder={d.inherited}
                           value={limitMaxHoldingUsd}
                           onChange={(val) => setLimitMaxHoldingUsd(val)}
                         />
                         <NumberInput 
-                          label="Monthly Volume Cap ($)" 
-                          placeholder="Inherited"
+                          label={d.monthlyVolume} 
+                          placeholder={d.inherited}
                           value={limitMonthlyVolumeUsd}
                           onChange={(val) => setLimitMonthlyVolumeUsd(val)}
                         />
                         <div className="col-span-2">
                           <NumberInput 
-                            label="Per-Transaction Max Limit ($)" 
-                            placeholder="Inherited"
+                            label={d.perTxMax} 
+                            placeholder={d.inherited}
                             value={limitPerTxUsd}
                             onChange={(val) => setLimitPerTxUsd(val)}
                           />
                         </div>
                         <div className="col-span-2">
                           <Input 
-                            label="Audit Note (Reason)" 
-                            placeholder="Provide override rationale details..."
+                            label={d.auditNote} 
+                            placeholder={d.auditNotePlaceholder}
                             value={limitNote}
                             onChange={(e) => setLimitNote(e.target.value)}
                           />
@@ -695,12 +701,12 @@ export function UserDetailModal({
                             isLoading={isClearLimitsPending}
                             onClick={() => setConfirmModalState({
                               type: 'clearLimits',
-                              title: 'Clear Custom Limit Overrides',
-                              description: `Are you sure you want to clear custom limit overrides for ${fullName}? Their account will revert to standard tier default limits.`,
+                              title: d.clearTitle,
+                              description: d.clearDesc(fullName),
                               variant: 'danger'
                             })}
                           >
-                            Clear Override
+                            {d.clear}
                           </Button>
                         ) : <div />}
 
@@ -710,7 +716,7 @@ export function UserDetailModal({
                             size="small"
                             isLoading={isUpdateLimitsPending}
                           >
-                            Apply Overrides
+                            {d.apply}
                           </Button>
                         </div>
                       </div>
@@ -729,16 +735,16 @@ export function UserDetailModal({
           <DialogContent className="max-w-md p-6 space-y-4 font-sans text-left z-[300]">
             <DialogHeader>
               <DialogTitle className="text-base font-bold text-white">
-                Adjust {balanceModalState.currency} Balance
+                {d.balanceTitle(balanceModalState.currency)}
               </DialogTitle>
               <DialogDescription className="text-xs text-slate-400">
-                Current Balance: <span className="font-mono font-bold text-white">{formatCurrencyByLocale(balanceModalState.currentBalance, balanceModalState.currency)}</span>
+                {d.currentBalance} <span className="font-mono font-bold text-white">{formatCurrencyByLocale(balanceModalState.currentBalance, balanceModalState.currency)}</span>
               </DialogDescription>
             </DialogHeader>
 
             <form onSubmit={handleBalanceSubmit} className="space-y-4 text-xs">
               <div className="space-y-2">
-                <label className="text-[10px] text-slate-400 font-bold uppercase block font-mono">Adjustment Mode</label>
+                <label className="text-[10px] text-slate-400 font-bold uppercase block font-mono">{d.mode}</label>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
@@ -749,7 +755,7 @@ export function UserDetailModal({
                         : 'bg-white/5 border-white/5 text-slate-400 hover:text-white'
                     }`}
                   >
-                    Adjust (Delta)
+                    {d.modeAdjust}
                   </button>
                   <button
                     type="button"
@@ -760,31 +766,33 @@ export function UserDetailModal({
                         : 'bg-white/5 border-white/5 text-slate-400 hover:text-white'
                     }`}
                   >
-                    Set (Absolute)
+                    {d.modeSet}
                   </button>
                 </div>
               </div>
 
               <NumberInput
-                label={balanceMode === 'set' ? "New Absolute Balance Amount" : "Delta Amount (+ or -)"}
-                placeholder="e.g. 500 or -50"
+                label={balanceMode === 'set' ? d.newBalance : d.delta}
+                placeholder={d.amountPlaceholder}
                 value={balanceAmount}
                 onChange={(val) => setBalanceAmount(val)}
+                allowNegative={balanceMode === 'adjust'}
+                error={balanceMode === 'set' && parsedBalanceAmount < 0 ? d.negativeBalance : undefined}
               />
 
               <Input
-                label="Audit Rationale / Reason (Required)"
-                placeholder="e.g. Goodwill refund for support ticket #1024"
+                label={d.reason}
+                placeholder={d.reasonPlaceholder}
                 value={balanceReason}
                 onChange={(e) => setBalanceReason(e.target.value)}
               />
 
               <div className="flex justify-end space-x-2 pt-2">
                 <Button type="button" variant="ghost" size="small" onClick={() => setBalanceModalState(null)}>
-                  Cancel
+                  {t.common.cancel}
                 </Button>
-                <Button type="submit" size="small" isLoading={isUpdateBalancePending} disabled={!balanceReason.trim()}>
-                  Confirm Adjustment
+                <Button type="submit" size="small" isLoading={isUpdateBalancePending} disabled={!balanceReason.trim() || !isBalanceAmountValid}>
+                  {d.confirmAdjust}
                 </Button>
               </div>
             </form>
@@ -798,16 +806,16 @@ export function UserDetailModal({
           <DialogContent className="max-w-md p-6 space-y-4 font-sans text-left z-[300]">
             <DialogHeader>
               <DialogTitle className="text-base font-bold text-white">
-                Edit {bankingModalState.currency} Banking Details
+                {d.bankingTitle(bankingModalState.currency)}
               </DialogTitle>
               <DialogDescription className="text-xs text-slate-400">
-                Update account routing and bank details for this customer's account.
+                {d.bankingDesc}
               </DialogDescription>
             </DialogHeader>
 
             <form onSubmit={handleBankingSubmit} className="space-y-3.5 text-xs">
               <Input
-                label="Account Number"
+                label={d.accountNumber}
                 value={bankingForm.account_number || ''}
                 onChange={(e) => setBankingForm({ ...bankingForm, account_number: e.target.value })}
               />
@@ -820,7 +828,7 @@ export function UserDetailModal({
 
               <div className="grid grid-cols-2 gap-3">
                 <Input
-                  label="Sort Code"
+                  label={d.sortCode}
                   value={bankingForm.sort_code || ''}
                   onChange={(e) => setBankingForm({ ...bankingForm, sort_code: e.target.value })}
                 />
@@ -832,17 +840,17 @@ export function UserDetailModal({
               </div>
 
               <Input
-                label="Bank Name (Nomba/Partner)"
+                label={d.bankNamePartner}
                 value={bankingForm.nomba_bank_name || ''}
                 onChange={(e) => setBankingForm({ ...bankingForm, nomba_bank_name: e.target.value })}
               />
 
               <div className="flex justify-end space-x-2 pt-2">
                 <Button type="button" variant="ghost" size="small" onClick={() => setBankingModalState(null)}>
-                  Cancel
+                  {t.common.cancel}
                 </Button>
                 <Button type="submit" size="small" isLoading={isUpdateBankingPending}>
-                  Save Changes
+                  {d.saveChanges}
                 </Button>
               </div>
             </form>
@@ -859,7 +867,7 @@ export function UserDetailModal({
           title={confirmModalState.title}
           description={confirmModalState.description}
           variant={confirmModalState.variant}
-          confirmText="Confirm Action"
+          confirmText={d.confirmAction}
           isLoading={isTogglePending || isAccountTypePending || isResetKycPending || isClearLimitsPending}
         />
       )}

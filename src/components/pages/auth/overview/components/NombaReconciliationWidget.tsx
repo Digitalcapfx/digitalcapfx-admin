@@ -6,8 +6,10 @@ import { adminService } from '@/services/admin.service';
 import { formatCurrencyByLocale } from '@/lib/utils';
 import { ShieldCheck, AlertTriangle, RefreshCw, Landmark } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useT } from '@/i18n/I18nProvider';
 
 export function NombaReconciliationWidget() {
+  const n = useT().overview.nomba;
   const reconQuery = useQuery({
     queryKey: ['nombaReconciliation'],
     queryFn: () => adminService.getNombaReconciliation(),
@@ -29,10 +31,10 @@ export function NombaReconciliationWidget() {
           </div>
           <div>
             <h4 className="font-satoshi font-bold text-xs text-white tracking-wide">
-              Nomba NGN Treasury Reconciliation
+              {n.title}
             </h4>
             <span className="text-[9.5px] text-slate-400 font-mono block">
-              Parent Wallet vs Total Customer Ledger
+              {n.subtitle}
             </span>
           </div>
         </div>
@@ -43,7 +45,8 @@ export function NombaReconciliationWidget() {
             onClick={() => reconQuery.refetch()}
             disabled={reconQuery.isFetching}
             className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition cursor-pointer"
-            title="Recheck Nomba Treasury"
+            title={n.recheck}
+            aria-label={n.recheck}
           >
             <RefreshCw className={cn("h-3.5 w-3.5", reconQuery.isFetching && "animate-spin text-primary-400")} />
           </button>
@@ -52,11 +55,11 @@ export function NombaReconciliationWidget() {
 
       {reconQuery.isLoading ? (
         <div className="py-6 text-center text-xs text-slate-500 animate-pulse font-mono">
-          Loading Treasury Audit...
+          {n.loading}
         </div>
       ) : reconQuery.isError ? (
         <div className="py-4 text-center text-xs text-rose-400 font-semibold bg-rose-500/5 rounded-2xl border border-rose-500/10 p-3">
-          Failed to fetch Nomba treasury status.
+          {n.error}
         </div>
       ) : (
         <div className="space-y-3">
@@ -73,31 +76,31 @@ export function NombaReconciliationWidget() {
               ) : (
                 <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0" />
               )}
-              <span>{isHealthy ? 'Treasury Balanced (Zero Drift)' : `Reconciliation Discrepancy Detected`}</span>
+              <span>{isHealthy ? n.balanced : n.discrepancy}</span>
             </div>
             <span className="font-mono font-bold text-[10px] uppercase px-2 py-0.5 rounded bg-white/5 border border-white/5">
-              {isHealthy ? 'BALANCED' : 'DRIFT FLAGGED'}
+              {isHealthy ? n.balancedBadge : n.driftBadge}
             </span>
           </div>
 
           {/* Metrics Grid */}
           <div className="grid grid-cols-3 gap-2.5 text-xs">
             <div className="p-3 bg-black/20 border border-white/5 rounded-xl">
-              <span className="text-[9px] text-slate-400 font-bold uppercase block font-mono">Nomba Parent Bal</span>
+              <span className="text-[9px] text-slate-400 font-bold uppercase block font-mono">{n.parentBalance}</span>
               <span className="font-mono text-xs font-bold text-white block mt-0.5">
                 {formatCurrencyByLocale(merchantBal, 'NGN')}
               </span>
             </div>
 
             <div className="p-3 bg-black/20 border border-white/5 rounded-xl">
-              <span className="text-[9px] text-slate-400 font-bold uppercase block font-mono">Customer Ledger</span>
+              <span className="text-[9px] text-slate-400 font-bold uppercase block font-mono">{n.customerLedger}</span>
               <span className="font-mono text-xs font-bold text-slate-200 block mt-0.5">
                 {formatCurrencyByLocale(ledgerBal, 'NGN')}
               </span>
             </div>
 
             <div className="p-3 bg-black/20 border border-white/5 rounded-xl">
-              <span className="text-[9px] text-slate-400 font-bold uppercase block font-mono">Drift Difference</span>
+              <span className="text-[9px] text-slate-400 font-bold uppercase block font-mono">{n.difference}</span>
               <span className={cn(
                 "font-mono text-xs font-bold block mt-0.5",
                 isHealthy ? "text-emerald-400" : "text-rose-400"

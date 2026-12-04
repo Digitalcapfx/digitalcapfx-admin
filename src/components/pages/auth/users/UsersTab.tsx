@@ -9,6 +9,7 @@ import {
   AdminUpdateBankingRequest,
 } from '@/services/admin.service';
 import { toast } from 'sonner';
+import { useT } from '@/i18n/I18nProvider';
 
 // Modular Components
 import { UserFilterBar } from './components/UserFilterBar';
@@ -18,6 +19,8 @@ import { DeleteUserModal } from './components/DeleteUserModal';
 
 export default function UsersTab() {
   const queryClient = useQueryClient();
+  const t = useT();
+  const tt = t.users.toast;
 
   // Search & filter states
   const [userSearch, setUserSearch] = useState('');
@@ -69,43 +72,43 @@ export default function UsersTab() {
   const toggleUserMutation = useMutation({
     mutationFn: (payload: { id: string; active: boolean }) => adminService.toggleUserStatus(payload.id, payload.active),
     onSuccess: (_, variables) => {
-      toast.success(`User successfully ${variables.active ? 'enabled' : 'disabled'}!`);
+      toast.success(tt.toggled(variables.active));
       queryClient.invalidateQueries({ queryKey: ['adminUserDetail'] });
       queryClient.invalidateQueries({ queryKey: ['adminUsers'] });
     },
-    onError: () => toast.error('Failed to change user status.')
+    onError: () => toast.error(tt.toggleFailed)
   });
 
   const changeAccountTypeMutation = useMutation({
     mutationFn: (payload: { id: string; accountType: string }) => adminService.updateUserAccountType(payload.id, payload.accountType),
     onSuccess: (_, variables) => {
-      toast.success(`Account type updated to ${variables.accountType}.`);
+      toast.success(tt.accountType(variables.accountType));
       queryClient.invalidateQueries({ queryKey: ['adminUserDetail'] });
       queryClient.invalidateQueries({ queryKey: ['adminUsers'] });
     },
-    onError: () => toast.error('Failed to change user account type.')
+    onError: () => toast.error(tt.accountTypeFailed)
   });
 
   const resetKycMutation = useMutation({
     mutationFn: (id: string) => adminService.resetUserKYC(id),
     onSuccess: () => {
-      toast.success('KYC status successfully reset to unsubmitted state!');
+      toast.success(tt.kycReset);
       queryClient.invalidateQueries({ queryKey: ['adminUserDetail'] });
       queryClient.invalidateQueries({ queryKey: ['adminUsers'] });
     },
-    onError: () => toast.error('Failed to reset user KYC status.')
+    onError: () => toast.error(tt.kycResetFailed)
   });
 
   const deleteUserMutation = useMutation({
     mutationFn: (id: string) => adminService.deleteUser(id),
     onSuccess: () => {
-      toast.success('User and all associated data permanently deleted!');
+      toast.success(tt.deleted);
       setDeletingUser(null);
       setSelectedUserId(null);
       queryClient.invalidateQueries({ queryKey: ['adminUsers'] });
     },
     onError: (err: any) => {
-      const msg = err.response?.data?.error?.message || err.response?.data?.message || 'Failed to delete user account.';
+      const msg = err.response?.data?.error?.message || err.response?.data?.message || tt.deleteFailed;
       toast.error(msg);
     }
   });
@@ -113,31 +116,31 @@ export default function UsersTab() {
   const updateLimitsOverrideMutation = useMutation({
     mutationFn: (payload: UserLimitsOverridePayload) => adminService.setUserLimits(selectedUserId!, payload),
     onSuccess: () => {
-      toast.success('User limits override applied successfully.');
+      toast.success(tt.limitsApplied);
       queryClient.invalidateQueries({ queryKey: ['adminUserLimits', selectedUserId] });
     },
-    onError: () => toast.error('Failed to update user limits override.')
+    onError: () => toast.error(tt.limitsFailed)
   });
 
   const clearLimitsOverrideMutation = useMutation({
     mutationFn: () => adminService.clearUserLimits(selectedUserId!),
     onSuccess: () => {
-      toast.success('User limits overrides cleared successfully.');
+      toast.success(tt.limitsCleared);
       queryClient.invalidateQueries({ queryKey: ['adminUserLimits', selectedUserId] });
     },
-    onError: () => toast.error('Failed to clear user limits overrides.')
+    onError: () => toast.error(tt.limitsClearFailed)
   });
 
   const updateBalanceMutation = useMutation({
     mutationFn: (payload: { currency: string; data: AdminBalanceChangeRequest }) =>
       adminService.updateCustomerBalance(selectedUserId!, payload.currency, payload.data),
     onSuccess: () => {
-      toast.success('Customer ledger balance updated successfully!');
+      toast.success(tt.balanceUpdated);
       queryClient.invalidateQueries({ queryKey: ['adminCustomerAccounts', selectedUserId] });
       queryClient.invalidateQueries({ queryKey: ['adminUserDetail', selectedUserId] });
     },
     onError: (err: any) => {
-      const msg = err.response?.data?.error?.message || 'Failed to update ledger balance.';
+      const msg = err.response?.data?.error?.message || tt.balanceFailed;
       toast.error(msg);
     }
   });
@@ -146,11 +149,11 @@ export default function UsersTab() {
     mutationFn: (payload: { currency: string; data: AdminUpdateBankingRequest }) =>
       adminService.updateCustomerBanking(selectedUserId!, payload.currency, payload.data),
     onSuccess: () => {
-      toast.success('Banking details updated successfully!');
+      toast.success(tt.bankingUpdated);
       queryClient.invalidateQueries({ queryKey: ['adminCustomerAccounts', selectedUserId] });
     },
     onError: (err: any) => {
-      const msg = err.response?.data?.error?.message || 'Failed to update banking details.';
+      const msg = err.response?.data?.error?.message || tt.bankingFailed;
       toast.error(msg);
     }
   });
@@ -159,11 +162,11 @@ export default function UsersTab() {
     mutationFn: (payload: { currency: string; enabled: boolean }) =>
       adminService.toggleCustomerAccountStatus(selectedUserId!, payload.currency, payload.enabled),
     onSuccess: (_, vars) => {
-      toast.success(`Account status set to ${vars.enabled ? 'active' : 'inactive'}.`);
+      toast.success(tt.accountStatus(vars.enabled));
       queryClient.invalidateQueries({ queryKey: ['adminCustomerAccounts', selectedUserId] });
     },
     onError: (err: any) => {
-      const msg = err.response?.data?.error?.message || 'Failed to change account status.';
+      const msg = err.response?.data?.error?.message || tt.accountStatusFailed;
       toast.error(msg);
     }
   });
@@ -176,8 +179,8 @@ export default function UsersTab() {
     <div className="space-y-6 text-left font-sans">
       {/* Header Bar */}
       <div className="border-b border-white/5 pb-3">
-        <h3 className="font-satoshi font-black text-lg text-white">Consolidated Users Directory</h3>
-        <p className="text-xs text-slate-400 mt-1">Search profiles, view wallets, and perform manual status overrides</p>
+        <h3 className="font-satoshi font-black text-lg text-white">{t.users.title}</h3>
+        <p className="text-xs text-slate-400 mt-1">{t.users.subtitle}</p>
       </div>
 
       {/* 1. Filters Row */}

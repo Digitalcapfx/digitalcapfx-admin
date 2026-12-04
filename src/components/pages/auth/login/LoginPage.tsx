@@ -9,9 +9,12 @@ import PhoneInput from '@/components/ui/PhoneInput';
 import { AlertCircle } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminService } from '@/services/admin.service';
+import { useT } from '@/i18n/I18nProvider';
+import { LanguageSwitcher } from '@/components/shared/LanguageSwitcher';
 
 export default function LoginPage() {
   const queryClient = useQueryClient();
+  const t = useT();
   const { setIsLoggedIn, setStaffProfile } = useAdminStore();
 
   const [loginPhone, setLoginPhone] = useState('+2348086604812');
@@ -26,11 +29,11 @@ export default function LoginPage() {
         setStaffProfile(data?.data?.user || { phone: loginPhone, role: 'administrator' });
         queryClient.invalidateQueries({ queryKey: ['adminStats'] });
       } else {
-        setLoginError(data?.message || 'Login failed. Please check credentials.');
+        setLoginError(data?.message || t.shell.login.failed);
       }
     },
     onError: (err: any) => {
-      setLoginError(err.response?.data?.message || 'Unauthorized: Invalid phone or pin.');
+      setLoginError(err.response?.data?.message || t.shell.login.unauthorized);
     }
   });
 
@@ -38,11 +41,11 @@ export default function LoginPage() {
     e.preventDefault();
     setLoginError('');
     if (!loginPhone || !loginPin) {
-      setLoginError('Phone number and PIN are required.');
+      setLoginError(t.shell.login.required);
       return;
     }
     if (loginPin.length !== 6) {
-      setLoginError('PIN must be exactly 6 digits.');
+      setLoginError(t.shell.login.pinLength);
       return;
     }
     loginMutation.mutate({ phone: loginPhone, pin: loginPin });
@@ -54,33 +57,35 @@ export default function LoginPage() {
       <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-primary-500/10 rounded-full blur-[120px] pointer-events-none"></div>
       <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] bg-cyan-500/5 rounded-full blur-[100px] pointer-events-none"></div>
 
+      <LanguageSwitcher className="absolute top-6 right-6 z-20" />
+
       <div className="w-full max-w-md bg-[#0C1224] border border-white/5 rounded-3xl p-8 shadow-2xl space-y-6 relative z-10">
         <div className="text-center space-y-3 flex flex-col items-center">
           <Image
             src="/DFXLogo.svg"
-            alt="DigitalCap FX Logo"
+            alt={t.shell.layout.logoAlt}
             width={160}
             height={36}
             priority
             className="h-9 w-auto object-contain cursor-default"
           />
           <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block font-sans">
-            Operations & Compliance Portal
+            {t.shell.login.portal}
           </p>
         </div>
 
         <form onSubmit={handleLoginSubmit} className="space-y-4">
           <PhoneInput
-            label="Phone Number"
-            placeholder="e.g. +2348086604812"
+            label={t.shell.login.phone}
+            placeholder={t.shell.login.phonePlaceholder}
             value={loginPhone}
             onChange={setLoginPhone}
             required
           />
           <Input
-            label="PIN Code"
+            label={t.shell.login.pin}
             type="password"
-            placeholder="Enter 6-digit PIN"
+            placeholder={t.shell.login.pinPlaceholder}
             value={loginPin}
             onChange={(e) => {
               const val = e.target.value.replace(/\D/g, '');
@@ -104,7 +109,7 @@ export default function LoginPage() {
             className="w-full font-bold text-xs"
             isLoading={loginMutation.isPending}
           >
-            Access Secure Console
+            {t.shell.login.submit}
           </Button>
         </form>
 

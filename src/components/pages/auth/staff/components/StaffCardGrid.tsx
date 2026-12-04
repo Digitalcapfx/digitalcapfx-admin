@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/Badge';
 import { ConfirmModal } from '@/components/shared/ConfirmModal';
 import { Edit, UserX, UserCheck, Trash2, Mail, Send, Ban, Link as LinkIcon } from 'lucide-react';
 import { toast } from 'sonner';
+import { useI18n } from '@/i18n/I18nProvider';
 
 interface StaffCardGridProps {
   staffList: any[];
@@ -33,6 +34,8 @@ export function StaffCardGrid({
   isEnablePending,
   isRemovePending
 }: StaffCardGridProps) {
+  const { t, intlLocale } = useI18n();
+  const c = t.staff.cards;
   const [actionConfirm, setActionConfirm] = useState<{
     type: 'disable' | 'enable' | 'remove' | 'resend' | 'revoke';
     id: string;
@@ -45,7 +48,7 @@ export function StaffCardGrid({
   if (isLoading) {
     return (
       <div className="bg-[#0C1224] border border-white/5 rounded-3xl p-12 text-center text-xs text-slate-400 animate-pulse font-sans">
-        Loading operational staff accounts...
+        {c.loading}
       </div>
     );
   }
@@ -53,7 +56,7 @@ export function StaffCardGrid({
   if (staffList.length === 0) {
     return (
       <div className="bg-[#0C1224] border border-white/5 rounded-3xl p-12 text-center text-xs text-slate-500 font-sans">
-        No staff records found.
+        {c.empty}
       </div>
     );
   }
@@ -76,7 +79,7 @@ export function StaffCardGrid({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-left font-sans">
         {staffList.map((staff: any) => {
           const id = staff.id || staff.userId || staff.user_id;
-          const email = staff.email || 'Staff User';
+          const email = staff.email || c.fallbackEmail;
           const role = staff.role || 'operator';
           const department = staff.department;
 
@@ -98,7 +101,7 @@ export function StaffCardGrid({
 
                     <div className="flex items-center space-x-2 mt-1">
                       <span className="text-[10px] text-slate-400 font-mono font-bold uppercase">
-                        Role: {role}
+                        {c.role(role)}
                       </span>
                       {department && (
                         <span className="text-[10px] text-slate-500 font-mono">
@@ -109,14 +112,14 @@ export function StaffCardGrid({
                   </div>
 
                   <Badge variant={isPendingInvite ? 'pending' : isActive ? 'active' : 'inactive'}>
-                    {isPendingInvite ? 'Invited' : isActive ? 'Active' : 'Suspended'}
+                    {isPendingInvite ? c.invited : isActive ? c.active : c.suspended}
                   </Badge>
                 </div>
 
                 {Array.isArray(customPermissions) && customPermissions.length > 0 && (
                   <div className="text-[10px] space-y-1.5 bg-black/20 p-3 rounded-2xl border border-white/5">
                     <span className="text-slate-500 uppercase block tracking-wide font-bold font-mono text-[9px]">
-                      Permission Overrides
+                      {c.overrides}
                     </span>
                     <div className="flex flex-wrap gap-1">
                       {customPermissions.map((perm: any, pIdx: number) => {
@@ -135,7 +138,7 @@ export function StaffCardGrid({
               {/* Action Buttons */}
               <div className="flex items-center justify-between border-t border-white/5 pt-3.5 text-xs">
                 <span className="font-mono text-[10px] text-slate-500">
-                  {createdAt ? `Joined ${new Date(createdAt).toLocaleDateString()}` : 'Active Node'}
+                  {createdAt ? c.joined(new Date(createdAt).toLocaleDateString(intlLocale)) : c.activeNode}
                 </span>
 
                 <div className="flex items-center space-x-3">
@@ -144,7 +147,7 @@ export function StaffCardGrid({
                     className="flex items-center space-x-1 font-bold text-primary-400 hover:text-primary-300 hover:underline cursor-pointer"
                   >
                     <Edit className="h-3.5 w-3.5" />
-                    <span>Edit Permission</span>
+                    <span>{c.editPermission}</span>
                   </button>
 
                   {isPendingInvite ? (
@@ -153,13 +156,13 @@ export function StaffCardGrid({
                         onClick={() => {
                           const link = `${window.location.origin}/accept-invite?email=${encodeURIComponent(email)}`;
                           navigator.clipboard.writeText(link);
-                          toast.success(`Invitation link copied for ${email}`);
+                          toast.success(t.staff.toast.linkCopied(email));
                         }}
                         className="flex items-center space-x-1 font-bold text-amber-400 hover:text-amber-300 hover:underline cursor-pointer"
-                        title="Copy Invitation Link"
+                        title={c.copyLinkTitle}
                       >
                         <LinkIcon className="h-3.5 w-3.5" />
-                        <span>Copy Link</span>
+                        <span>{c.copyLink}</span>
                       </button>
 
                       {onResendInvite && (
@@ -168,14 +171,14 @@ export function StaffCardGrid({
                             type: 'resend',
                             id,
                             email,
-                            title: 'Resend Invitation',
-                            description: `Resend invitation email to ${email}?`,
+                            title: c.resendTitle,
+                            description: c.resendDesc(email),
                             variant: 'primary'
                           })}
                           className="flex items-center space-x-1 font-bold text-cyan-400 hover:text-cyan-300 hover:underline cursor-pointer"
                         >
                           <Send className="h-3.5 w-3.5" />
-                          <span>Resend</span>
+                          <span>{c.resend}</span>
                         </button>
                       )}
 
@@ -185,14 +188,14 @@ export function StaffCardGrid({
                             type: 'revoke',
                             id,
                             email,
-                            title: 'Revoke Invitation',
-                            description: `Are you sure you want to revoke the pending invitation for ${email}?`,
+                            title: c.revokeTitle,
+                            description: c.revokeDesc(email),
                             variant: 'danger'
                           })}
                           className="flex items-center space-x-1 font-bold text-rose-400 hover:text-rose-300 hover:underline cursor-pointer"
                         >
                           <Ban className="h-3.5 w-3.5" />
-                          <span>Revoke</span>
+                          <span>{c.revoke}</span>
                         </button>
                       )}
                     </>
@@ -202,14 +205,14 @@ export function StaffCardGrid({
                         type: 'disable',
                         id,
                         email,
-                        title: 'Suspend Staff Account',
-                        description: `Are you sure you want to suspend access for ${email}? They will be logged out and blocked from the admin panel.`,
+                        title: c.suspendTitle,
+                        description: c.suspendDesc(email),
                         variant: 'danger'
                       })}
                       className="flex items-center space-x-1 font-bold text-rose-400 hover:text-rose-300 hover:underline cursor-pointer"
                     >
                       <UserX className="h-3.5 w-3.5" />
-                      <span>Suspend</span>
+                      <span>{c.suspend}</span>
                     </button>
                   ) : (
                     <button
@@ -217,14 +220,14 @@ export function StaffCardGrid({
                         type: 'enable',
                         id,
                         email,
-                        title: 'Reactivate Staff Account',
-                        description: `Are you sure you want to reactivate access for ${email}? They will regain login entry to the admin portal.`,
+                        title: c.reactivateTitle,
+                        description: c.reactivateDesc(email),
                         variant: 'success'
                       })}
                       className="flex items-center space-x-1 font-bold text-emerald-400 hover:text-emerald-300 hover:underline cursor-pointer"
                     >
                       <UserCheck className="h-3.5 w-3.5" />
-                      <span>Reactivate</span>
+                      <span>{c.reactivate}</span>
                     </button>
                   )}
 
@@ -233,8 +236,8 @@ export function StaffCardGrid({
                       type: 'remove',
                       id,
                       email,
-                      title: 'Remove Staff Account',
-                      description: `Are you sure you want to permanently remove staff member ${email}? This action cannot be undone.`,
+                      title: c.removeTitle,
+                      description: c.removeDesc(email),
                       variant: 'danger'
                     })}
                     className="flex items-center space-x-1 font-bold text-slate-500 hover:text-rose-400 hover:underline cursor-pointer"
@@ -257,7 +260,7 @@ export function StaffCardGrid({
           title={actionConfirm.title}
           description={actionConfirm.description}
           variant={actionConfirm.variant}
-          confirmText="Confirm Action"
+          confirmText={c.confirmAction}
           isLoading={isDisablePending || isEnablePending || isRemovePending}
         />
       )}

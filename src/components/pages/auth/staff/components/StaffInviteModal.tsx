@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { UserPlus, Shield } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { useT } from '@/i18n/I18nProvider';
 
 import { StaffInviteRequest } from '@/services/admin.service';
 
@@ -29,6 +30,9 @@ export function StaffInviteModal({
   permissionsGroups,
   departmentsList
 }: StaffInviteModalProps) {
+  const t = useT();
+  const f = t.staff.form;
+  const m = t.staff.inviteModal;
   const assignableRoles = rolesList.filter((r) => r.assignable !== false);
   const defaultRole = assignableRoles[0]?.role || assignableRoles[0]?.name || 'operator';
 
@@ -67,11 +71,11 @@ export function StaffInviteModal({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name || !name.trim()) {
-      toast.error('Staff full name is required.');
+      toast.error(m.nameRequired);
       return;
     }
     if (!email || !email.trim()) {
-      toast.error('Staff email address is required.');
+      toast.error(m.emailRequired);
       return;
     }
 
@@ -139,26 +143,26 @@ export function StaffInviteModal({
         <DialogHeader className="border-b border-white/5 pb-3">
           <DialogTitle className="text-base font-bold text-white flex items-center space-x-2">
             <UserPlus className="h-5 w-5 text-primary-400" />
-            <span>Invite New Staff Member</span>
+            <span>{m.title}</span>
           </DialogTitle>
           <DialogDescription className="text-xs text-slate-400">
-            Dispatch an invitation email and configure role-based access privileges.
+            {m.description}
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
             <Input 
-              label="Staff Full Name" 
-              placeholder="e.g. Alice Dupont" 
+              label={f.fullName} 
+              placeholder={f.fullNamePlaceholder} 
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
             />
 
             <Input 
-              label="Staff Email Address" 
-              placeholder="e.g. employee@digitalcapfx.com" 
+              label={f.email} 
+              placeholder={f.emailPlaceholder} 
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               type="email"
@@ -166,7 +170,7 @@ export function StaffInviteModal({
             />
 
             <div className="space-y-1.5 text-left">
-              <label className="text-xs font-semibold text-slate-400 block tracking-wide select-none">Assigned Role</label>
+              <label className="text-xs font-semibold text-slate-400 block tracking-wide select-none">{f.role}</label>
               <select
                 value={role}
                 onChange={(e) => handleRoleChange(e.target.value)}
@@ -181,13 +185,13 @@ export function StaffInviteModal({
             </div>
 
             <div className="space-y-1.5 text-left">
-              <label className="text-xs font-semibold text-slate-400 block tracking-wide select-none">Department (Optional)</label>
+              <label className="text-xs font-semibold text-slate-400 block tracking-wide select-none">{f.department}</label>
               <select
                 value={departmentId}
                 onChange={(e) => setDepartmentId(e.target.value)}
                 className="w-full h-[52px] rounded-[12px] bg-black/30 border border-white/10 px-4 text-xs text-white focus:outline-none focus:border-primary-500/80 cursor-pointer font-sans"
               >
-                <option value="">No Department</option>
+                <option value="">{f.noDepartment}</option>
                 {departmentsList.map((d: any) => (
                   <option key={d.id || d.name} value={d.id || d.name}>{d.name}</option>
                 ))}
@@ -212,16 +216,16 @@ export function StaffInviteModal({
               <div className="flex items-center justify-between">
                 <div>
                   <label className="text-xs font-bold text-white block select-none">
-                    Granted Permissions Matrix
+                    {f.matrix}
                   </label>
                   <span className="text-[10px] text-slate-400 block font-mono mt-0.5">
-                    Pre-populated from role. Customize individual privileges below.
+                    {m.matrixHint}
                   </span>
                 </div>
 
                 <div className="flex items-center space-x-3 text-[10px] font-mono">
                   <span className="text-primary-400 font-bold bg-primary-500/10 border border-primary-500/20 px-2 py-0.5 rounded-full">
-                    {selectedPermissions.length} Active Rules
+                    {f.activeRules(selectedPermissions.length)}
                   </span>
                   {selectedPermissions.length > 0 && (
                     <button
@@ -229,7 +233,7 @@ export function StaffInviteModal({
                       onClick={() => setSelectedPermissions([])}
                       className="font-bold text-rose-400 hover:underline cursor-pointer"
                     >
-                      Clear All
+                      {f.clearAll}
                     </button>
                   )}
                 </div>
@@ -261,7 +265,7 @@ export function StaffInviteModal({
                         <div className="flex items-center space-x-2">
                           <span className="text-xs font-bold text-white">{groupLabel}</span>
                           <span className="text-[9px] font-mono font-bold text-slate-400 bg-white/5 px-2 py-0.5 rounded-full">
-                            {isWildcardActive || isFullRootActive ? 'All Granted' : `${activeCount}/${actions.length} Granted`}
+                            {isWildcardActive || isFullRootActive ? f.allGranted : f.granted(activeCount, actions.length)}
                           </span>
                         </div>
 
@@ -273,7 +277,7 @@ export function StaffInviteModal({
                               onChange={() => handleToggleGroupWildcard(group)}
                               className="rounded border-white/10 text-amber-500 bg-black/40"
                             />
-                            <span className="font-bold">{wildcard} (All)</span>
+                            <span className="font-bold">{wildcard} ({f.all})</span>
                           </label>
                         )}
                       </div>
@@ -323,14 +327,14 @@ export function StaffInviteModal({
               onClick={onClose}
               disabled={isInviting}
             >
-              Cancel
+              {t.common.cancel}
             </Button>
             <Button 
               type="submit"
               size="small" 
               isLoading={isInviting}
             >
-              Dispatch Invite
+              {m.submit}
             </Button>
           </div>
         </form>

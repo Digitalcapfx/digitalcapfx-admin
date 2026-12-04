@@ -9,10 +9,14 @@ import { Input } from '@/components/ui/Input';
 import { AlertCircle, CheckCircle2, ShieldCheck, Mail, KeyRound, ArrowRight } from 'lucide-react';
 import { useMutation } from '@tanstack/react-query';
 import { adminService } from '@/services/admin.service';
+import { useT } from '@/i18n/I18nProvider';
+import { LanguageSwitcher } from '@/components/shared/LanguageSwitcher';
 
 export default function AcceptStaffInvitePage() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const t = useT();
+  const a = t.staff.invite.accept;
 
   const initialEmail = searchParams?.get('email') || searchParams?.get('email_address') || '';
   const initialOtp = searchParams?.get('otp') || searchParams?.get('token') || searchParams?.get('code') || '';
@@ -32,10 +36,10 @@ export default function AcceptStaffInvitePage() {
     mutationFn: (payload: { email: string; otp: string }) => adminService.acceptStaffInvite(payload),
     onSuccess: (data) => {
       setIsSuccess(true);
-      setSuccessMsg(data?.message || 'Staff invitation successfully accepted! Account linked.');
+      setSuccessMsg(data?.message || a.successDefault);
     },
     onError: (err: any) => {
-      const msg = err?.response?.data?.error?.message || err?.response?.data?.message || 'Failed to accept invitation. Please verify your OTP/Token and Email.';
+      const msg = err?.response?.data?.error?.message || err?.response?.data?.message || a.failed;
       setFormError(msg);
     }
   });
@@ -48,12 +52,12 @@ export default function AcceptStaffInvitePage() {
     const trimmedOtp = otp.trim();
 
     if (!trimmedEmail) {
-      setFormError('Please enter your invited staff email address.');
+      setFormError(a.emailRequired);
       return;
     }
 
     if (!trimmedOtp) {
-      setFormError('Please enter your 6-digit invitation OTP or code.');
+      setFormError(a.otpRequired);
       return;
     }
 
@@ -69,12 +73,14 @@ export default function AcceptStaffInvitePage() {
       <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-primary-500/10 rounded-full blur-[120px] pointer-events-none"></div>
       <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] bg-cyan-500/5 rounded-full blur-[100px] pointer-events-none"></div>
 
+      <LanguageSwitcher className="absolute top-6 right-6 z-20" />
+
       <div className="w-full max-w-md bg-[#0C1224] border border-white/10 rounded-3xl p-8 shadow-2xl space-y-6 relative z-10">
         {/* Header Branding */}
         <div className="text-center space-y-3 flex flex-col items-center">
           <Image
             src="/DFXLogo.svg"
-            alt="DigitalCap FX Logo"
+            alt={t.shell.layout.logoAlt}
             width={160}
             height={36}
             priority
@@ -83,7 +89,7 @@ export default function AcceptStaffInvitePage() {
           <div className="inline-flex items-center space-x-1.5 px-3 py-1 bg-primary-500/10 border border-primary-500/20 rounded-full">
             <ShieldCheck className="h-3.5 w-3.5 text-primary-400" />
             <span className="text-[10px] font-bold text-primary-400 uppercase tracking-widest block font-sans">
-              Staff Acceptance Portal
+              {a.portal}
             </span>
           </div>
         </div>
@@ -95,16 +101,16 @@ export default function AcceptStaffInvitePage() {
             </div>
 
             <div className="space-y-2">
-              <h3 className="text-xl font-bold text-white font-sans">Invitation Accepted!</h3>
+              <h3 className="text-xl font-bold text-white font-sans">{a.successTitle}</h3>
               <p className="text-xs text-slate-400 leading-relaxed font-sans">
                 {successMsg}
               </p>
             </div>
 
             <div className="p-4 bg-emerald-500/5 border border-emerald-500/10 rounded-2xl text-left text-xs text-slate-300 space-y-1">
-              <span className="text-[10px] uppercase font-bold text-emerald-400 tracking-wider block">Next Step</span>
+              <span className="text-[10px] uppercase font-bold text-emerald-400 tracking-wider block">{a.nextStep}</span>
               <p className="text-slate-400 text-xs">
-                Log in using your registered phone number and PIN to access administrative features.
+                {a.nextStepText}
               </p>
             </div>
 
@@ -112,24 +118,24 @@ export default function AcceptStaffInvitePage() {
               onClick={() => router.push('/login')}
               className="w-full font-bold text-xs py-3 flex items-center justify-center space-x-2"
             >
-              <span>Proceed to Login</span>
+              <span>{a.goToLogin}</span>
               <ArrowRight className="h-4 w-4" />
             </Button>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-1 text-center">
-              <h2 className="text-lg font-bold text-white font-sans">Accept Staff Invitation</h2>
+              <h2 className="text-lg font-bold text-white font-sans">{a.title}</h2>
               <p className="text-xs text-slate-400">
-                Enter your invited email address and invitation OTP code manually below to activate your staff role.
+                {a.subtitle}
               </p>
             </div>
 
             <div className="space-y-4">
               <Input
-                label="Staff Email Address"
+                label={a.email}
                 type="email"
-                placeholder="e.g. staff.name@digitalcapfx.com"
+                placeholder={a.emailPlaceholder}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 leftIcon={<Mail className="h-4 w-4" />}
@@ -137,9 +143,9 @@ export default function AcceptStaffInvitePage() {
               />
 
               <Input
-                label="Invitation OTP / Code"
+                label={a.otp}
                 type="text"
-                placeholder="Enter 6-digit code or invite token"
+                placeholder={a.otpPlaceholder}
                 value={otp}
                 onChange={(e) => setOtp(e.target.value)}
                 leftIcon={<KeyRound className="h-4 w-4" />}
@@ -160,7 +166,7 @@ export default function AcceptStaffInvitePage() {
               className="w-full font-bold text-xs py-3"
               isLoading={acceptMutation.isPending}
             >
-              Accept & Link Staff Account
+              {a.submit}
             </Button>
 
             <div className="text-center pt-2">
@@ -168,7 +174,7 @@ export default function AcceptStaffInvitePage() {
                 href="/login"
                 className="text-xs text-slate-400 hover:text-white transition-colors duration-200 inline-flex items-center space-x-1"
               >
-                <span>Already accepted? Back to Login</span>
+                <span>{a.alreadyAccepted}</span>
               </Link>
             </div>
           </form>

@@ -6,13 +6,14 @@ import { adminService } from '@/services/admin.service';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Badge } from '@/components/ui/Badge';
-import { Search, Users, Database, ShieldCheck, Terminal } from 'lucide-react';
+import { Search, Users, Database } from 'lucide-react';
+import { useI18n } from '@/i18n/I18nProvider';
 
-function decodeAuditDetails(raw?: string | null): string {
+function decodeAuditDetails(raw: string | null | undefined, noDetails: string): string {
   if (!raw) return '—';
   try {
     const decoded = typeof window !== 'undefined' ? atob(raw) : Buffer.from(raw, 'base64').toString('utf-8');
-    if (decoded === 'null' || !decoded) return 'No additional details';
+    if (decoded === 'null' || !decoded) return noDetails;
     try {
       const parsed = JSON.parse(decoded);
       if (typeof parsed === 'object' && parsed !== null) {
@@ -30,6 +31,8 @@ function decodeAuditDetails(raw?: string | null): string {
 }
 
 export default function AuditTab() {
+  const { t, intlLocale } = useI18n();
+  const a = t.audit;
   // Search & filter states
   const [auditSearch, setAuditSearch] = useState('');
   const [auditActor, setAuditActor] = useState('');
@@ -59,29 +62,29 @@ export default function AuditTab() {
   return (
     <div className="space-y-6 text-left font-sans select-none">
       <div className="border-b border-white/5 pb-3">
-        <h3 className="font-bold text-base text-white">Immutable Compliance Audit Log Monitor</h3>
-        <p className="text-xs text-slate-400">Stream records of KYC decisions, manual rate settings, ledger adjustments, and tier modifications</p>
+        <h3 className="font-bold text-base text-white">{a.title}</h3>
+        <p className="text-xs text-slate-400">{a.subtitle}</p>
       </div>
 
       {/* Filter inputs */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
         <Input 
-          label="Search Audits Detail Text" 
-          placeholder="Enter search keywords..." 
+          label={a.search} 
+          placeholder={a.searchPlaceholder} 
           value={auditSearch}
           onChange={(e) => { setAuditSearch(e.target.value); setAuditPage(1); }}
           leftIcon={<Search className="h-4 w-4" />}
         />
         <Input 
-          label="Filter by Staff Actor" 
-          placeholder="Enter actor email or staff name..." 
+          label={a.actor} 
+          placeholder={a.actorPlaceholder} 
           value={auditActor}
           onChange={(e) => { setAuditActor(e.target.value); setAuditPage(1); }}
           leftIcon={<Users className="h-4 w-4" />}
         />
         <Input 
-          label="Filter by Resource Type" 
-          placeholder="e.g. user, accounts, momo, limits..." 
+          label={a.resource} 
+          placeholder={a.resourcePlaceholder} 
           value={auditResourceType}
           onChange={(e) => { setAuditResourceType(e.target.value); setAuditPage(1); }}
           leftIcon={<Database className="h-4 w-4" />}
@@ -91,33 +94,33 @@ export default function AuditTab() {
       {/* Table */}
       <div className="bg-[#0C1224] border border-white/5 rounded-3xl overflow-hidden shadow-xl">
         {auditLogsQuery.isLoading ? (
-          <div className="py-24 text-center text-slate-500 animate-pulse text-xs font-mono">Loading audit registers...</div>
+          <div className="py-24 text-center text-slate-500 animate-pulse text-xs font-mono">{a.loading}</div>
         ) : auditLogsList.length === 0 ? (
-          <div className="py-24 text-center text-slate-500 text-xs">No audit logs matching keyword filters.</div>
+          <div className="py-24 text-center text-slate-500 text-xs">{a.empty}</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="border-b border-white/5 bg-white/[0.01] text-slate-400 uppercase font-bold text-[9px] tracking-wider select-none font-mono">
-                  <th className="px-6 py-4">Time</th>
-                  <th className="px-6 py-4">Actor</th>
-                  <th className="px-6 py-4">Action & Resource</th>
-                  <th className="px-6 py-4">Audit Payload Rationale</th>
-                  <th className="px-6 py-4">IP Address</th>
+                  <th className="px-6 py-4">{a.time}</th>
+                  <th className="px-6 py-4">{a.actorCol}</th>
+                  <th className="px-6 py-4">{a.action}</th>
+                  <th className="px-6 py-4">{a.payload}</th>
+                  <th className="px-6 py-4">{a.ip}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/[0.03]">
                 {auditLogsList.map((log: any) => {
                   const createdAt = log.created_at || log.createdAt || log.timestamp;
-                  const actorName = log.staff_name || log.staffName || log.staff_email || log.actor || 'Platform Owner';
+                  const actorName = log.staff_name || log.staffName || log.staff_email || log.actor || a.owner;
                   const actionStr = log.action || 'system.event';
                   const resourceStr = log.resource ? `${log.resource}${log.resource_id ? ` #${log.resource_id.slice(0, 8)}` : ''}` : '';
-                  const decodedDetails = decodeAuditDetails(log.details);
+                  const decodedDetails = decodeAuditDetails(log.details, a.noDetails);
 
                   return (
                     <tr key={log.id} className="hover:bg-white/[0.01] transition-colors">
                       <td className="px-6 py-4 font-mono text-slate-400 whitespace-nowrap text-[11px]">
-                        {createdAt ? new Date(createdAt).toLocaleString() : '—'}
+                        {createdAt ? new Date(createdAt).toLocaleString(intlLocale) : '—'}
                       </td>
                       <td className="px-6 py-4">
                         <span className="font-bold text-primary-400 block text-xs">{actorName}</span>
@@ -129,7 +132,7 @@ export default function AuditTab() {
                         </span>
                         {resourceStr && (
                           <span className="text-[10px] text-slate-400 font-mono block">
-                            Target: {resourceStr}
+                            {a.target(resourceStr)}
                           </span>
                         )}
                       </td>
@@ -139,7 +142,7 @@ export default function AuditTab() {
                         </div>
                       </td>
                       <td className="px-6 py-4 font-mono text-slate-400 text-[10.5px]">
-                        {log.ip_address || log.ipAddress || 'Internal'}
+                        {log.ip_address || log.ipAddress || a.internal}
                       </td>
                     </tr>
                   );
@@ -153,7 +156,7 @@ export default function AuditTab() {
       {/* Pagination */}
       <div className="flex items-center justify-between text-xs px-2 select-none">
         <span className="text-slate-500 font-mono">
-          Page {auditPage} ({auditLogsList.length} of {totalLogs} events)
+          {a.pageInfo(auditPage, auditLogsList.length, totalLogs)}
         </span>
         <div className="flex space-x-2">
           <Button 
@@ -162,7 +165,7 @@ export default function AuditTab() {
             disabled={auditPage <= 1}
             onClick={() => setAuditPage(auditPage - 1)}
           >
-            Previous
+            {t.common.previous}
           </Button>
           <Button 
             size="small" 
@@ -170,7 +173,7 @@ export default function AuditTab() {
             disabled={auditLogsList.length < 10}
             onClick={() => setAuditPage(auditPage + 1)}
           >
-            Next
+            {t.common.next}
           </Button>
         </div>
       </div>
