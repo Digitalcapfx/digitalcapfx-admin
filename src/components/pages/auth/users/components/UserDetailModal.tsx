@@ -161,11 +161,16 @@ export function UserDetailModal({
     });
   };
 
+  // A delta may be negative; an absolute balance may not. A lone '-' is still being typed.
+  const parsedBalanceAmount = Number(balanceAmount);
+  const isBalanceAmountValid =
+    balanceAmount !== '' && Number.isFinite(parsedBalanceAmount) && (balanceMode === 'adjust' || parsedBalanceAmount >= 0);
+
   const handleBalanceSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!balanceModalState || !onUpdateBalance) return;
+    if (!balanceModalState || !onUpdateBalance || !isBalanceAmountValid) return;
     onUpdateBalance(balanceModalState.currency, {
-      amount: Number(balanceAmount || 0),
+      amount: parsedBalanceAmount,
       mode: balanceMode,
       reason: balanceReason,
     });
@@ -771,6 +776,8 @@ export function UserDetailModal({
                 placeholder={d.amountPlaceholder}
                 value={balanceAmount}
                 onChange={(val) => setBalanceAmount(val)}
+                allowNegative={balanceMode === 'adjust'}
+                error={balanceMode === 'set' && parsedBalanceAmount < 0 ? d.negativeBalance : undefined}
               />
 
               <Input
@@ -784,7 +791,7 @@ export function UserDetailModal({
                 <Button type="button" variant="ghost" size="small" onClick={() => setBalanceModalState(null)}>
                   {t.common.cancel}
                 </Button>
-                <Button type="submit" size="small" isLoading={isUpdateBalancePending} disabled={!balanceReason.trim()}>
+                <Button type="submit" size="small" isLoading={isUpdateBalancePending} disabled={!balanceReason.trim() || !isBalanceAmountValid}>
                   {d.confirmAdjust}
                 </Button>
               </div>

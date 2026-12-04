@@ -9,6 +9,8 @@ export interface NumberInputProps extends Omit<React.InputHTMLAttributes<HTMLInp
   onChange: (value: string) => void;
   label?: string;
   error?: string;
+  /** Accept a leading minus sign (e.g. for balance deltas). Off by default. */
+  allowNegative?: boolean;
 }
 
 const getLocaleSeparators = (locale: string): { group: string; decimal: string } => {
@@ -25,6 +27,10 @@ const getLocaleSeparators = (locale: string): { group: string; decimal: string }
 
 export const formatNumberByLocale = (valStr: string, group: string, decimal: string): string => {
   if (!valStr) return '';
+  if (valStr.startsWith('-')) {
+    const rest = valStr.slice(1);
+    return `-${rest ? formatNumberByLocale(rest, group, decimal) : ''}`;
+  }
   if (valStr === '.') return `0${decimal}`;
 
   const parts = valStr.split('.');
@@ -54,6 +60,7 @@ export const NumberInput: React.FC<NumberInputProps> = ({
   error,
   className,
   disabled,
+  allowNegative = false,
   ...props
 }) => {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -68,6 +75,8 @@ export const NumberInput: React.FC<NumberInputProps> = ({
     const { group, decimal } = separators;
     
     let rawVal = input.value;
+    // Accept '-' or the typographic minus '−' as the sign, only at the start.
+    const isNegative = allowNegative && /^\s*[-\u2212]/.test(rawVal);
     if (group.trim() === '') {
       rawVal = rawVal.replace(/\s/g, '').replace(/\u00A0/g, '');
     } else {
@@ -89,6 +98,8 @@ export const NumberInput: React.FC<NumberInputProps> = ({
       rawVal = rawVal.replace(/[^0-9]/g, '');
     }
 
+    if (isNegative) rawVal = `-${rawVal}`;
+
     onChange(rawVal);
 
     requestAnimationFrame(() => {
@@ -102,7 +113,7 @@ export const NumberInput: React.FC<NumberInputProps> = ({
   };
 
   const displayValue = formatNumberByLocale(value, separators.group, separators.decimal);
-  const pattern = `[0-9${separators.group.trim() ? separators.group.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&') : '\\s\\u00A0'}${separators.decimal.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&')}]*`;
+  const pattern = `${allowNegative ? '-?' : ''}[0-9${separators.group.trim() ? separators.group.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&') : '\\s\\u00A0'}${separators.decimal.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&')}]*`;
 
   return (
     <div className="space-y-1.5 text-left w-full">
