@@ -17,17 +17,27 @@ export default function LoginPage() {
   const t = useT();
   const { setIsLoggedIn, setStaffProfile } = useAdminStore();
 
-  const [loginPhone, setLoginPhone] = useState('+2348086604812');
-  const [loginPin, setLoginPin] = useState('123456');
+  const [loginPhone, setLoginPhone] = useState('');
+  const [loginPin, setLoginPin] = useState('');
   const [loginError, setLoginError] = useState('');
+  // Step 2 of the login when the staff member has TOTP enabled.
+  const [totpRef, setTotpRef] = useState<string | null>(null);
+  const [totpCode, setTotpCode] = useState('');
+
+  const finishLogin = (data: any) => {
+    setIsLoggedIn(true);
+    setStaffProfile(data?.data?.user || { phone: loginPhone, role: 'administrator' });
+    queryClient.invalidateQueries({ queryKey: ['adminStats'] });
+  };
 
   const loginMutation = useMutation({
     mutationFn: (payload: { phone: string; pin: string }) => adminService.login(payload),
     onSuccess: (data) => {
-      if (data?.success) {
-        setIsLoggedIn(true);
-        setStaffProfile(data?.data?.user || { phone: loginPhone, role: 'administrator' });
-        queryClient.invalidateQueries({ queryKey: ['adminStats'] });
+      if (data?.success && (data?.data?.requires_2fa || data?.data?.requires2fa) && data?.data?.ref) {
+        setTotpRef(data.data.ref);
+        setLoginPin('');
+      } else if (data?.success) {
+        finishLogin(data);
       } else {
         setLoginError(data?.message || t.shell.login.failed);
       }
@@ -36,6 +46,31 @@ export default function LoginPage() {
       setLoginError(err.response?.data?.message || t.shell.login.unauthorized);
     }
   });
+
+  const totpMutation = useMutation({
+    mutationFn: (payload: { ref: string; code: string }) => adminService.completeTotpLogin(payload),
+    onSuccess: (data) => {
+      if (data?.success) {
+        finishLogin(data);
+      } else {
+        setLoginError(t.shell.login.totpInvalid);
+      }
+    },
+    onError: (err: any) => {
+      setTotpCode('');
+      setLoginError(err.response?.data?.error?.message || t.shell.login.totpInvalid);
+    },
+  });
+
+  const handleTotpSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoginError('');
+    if (!totpRef || totpCode.length !== 6) {
+      setLoginError(t.shell.login.totpInvalid);
+      return;
+    }
+    totpMutation.mutate({ ref: totpRef, code: totpCode });
+  };
 
   const handleLoginSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -74,6 +109,40 @@ export default function LoginPage() {
           </p>
         </div>
 
+        {totpRef ? (
+          <form onSubmit={handleTotpSubmit} className="space-y-4">
+            <div className="space-y-1 text-center">
+              <p className="text-sm font-bold text-white">{t.shell.login.totpTitle}</p>
+              <p className="text-xs text-slate-400">{t.shell.login.totpHelp}</p>
+            </div>
+            <Input
+              label={t.shell.login.totpCode}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              autoFocus
+              value={totpCode}
+              onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              className="font-mono text-center tracking-[0.5em]"
+              required
+            />
+            {loginError && (
+              <div className="p-3 bg-red-500/15 border border-red-500/25 rounded-xl flex items-center space-x-2 text-xs text-red-400 select-none">
+                <AlertCircle className="h-4.5 w-4.5 shrink-0" />
+                <span>{loginError}</span>
+              </div>
+            )}
+            <Button type="submit" className="w-full font-bold text-xs" isLoading={totpMutation.isPending}>
+              {t.shell.login.totpSubmit}
+            </Button>
+            <button
+              type="button"
+              className="w-full text-xs text-slate-400 hover:text-white"
+              onClick={() => { setTotpRef(null); setTotpCode(''); setLoginError(''); }}
+            >
+              {t.shell.login.back}
+            </button>
+          </form>
+        ) : (
         <form onSubmit={handleLoginSubmit} className="space-y-4">
           <PhoneInput
             label={t.shell.login.phone}
@@ -112,13 +181,7 @@ export default function LoginPage() {
             {t.shell.login.submit}
           </Button>
         </form>
-
-        {/* Quick Mock Credentials Info for testing */}
-        {/* <div className="p-3.5 bg-white/5 border border-white/5 rounded-2xl text-[10px] text-slate-400 space-y-1">
-          <span className="font-bold text-white block uppercase tracking-wider">Demo Access</span>
-          <p>Admin Mobile: <code className="text-primary-400 font-bold">+2348086604812</code></p>
-          <p>Admin PIN: <code className="text-primary-400 font-bold">123456</code></p>
-        </div> */}
+        )}
       </div>
     </div>
   );

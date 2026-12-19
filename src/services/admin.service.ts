@@ -425,6 +425,21 @@ export class AdminService {
     return res.data;
   }
 
+  async completeTotpLogin(payload: { ref: string; code: string }) {
+    const res = await api.post('/auth/2fa/login', payload);
+    return res.data;
+  }
+
+  async setupTotp() {
+    const res = await api.post('/security/2fa/setup', {});
+    return res.data;
+  }
+
+  async confirmTotp(payload: { code: string }) {
+    const res = await api.post('/security/2fa/confirm', payload);
+    return res.data;
+  }
+
   async logout() {
     const res = await api.post('/auth/logout');
     return res.data;
