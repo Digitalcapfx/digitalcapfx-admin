@@ -161,7 +161,11 @@ export async function POST(request: NextRequest) {
             setSessionCookies(res, parsedData.data.access_token, parsedData.data.refresh_token);
         }
 
-        if (((response.status === 401 || response.status === 403) && !isAuthEndpoint) || endpoint.startsWith('auth/logout')) {
+        // Only a 401 (session invalid even after a refresh attempt) ends the
+        // session. A 403 means "authenticated but not allowed" (missing
+        // permission, TOTP_REQUIRED...): the session must survive it, otherwise
+        // a staff member could never reach the TOTP enrolment screen.
+        if ((response.status === 401 && !isAuthEndpoint) || endpoint.startsWith('auth/logout')) {
             res.cookies.delete('admin_noe_token');
             res.cookies.delete('admin_noe_refresh_token');
             res.cookies.delete('admin_account_type');
