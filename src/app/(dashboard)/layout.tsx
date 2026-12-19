@@ -26,6 +26,10 @@ import { cn } from '@/lib/utils';
 import { useT } from '@/i18n/I18nProvider';
 import { LanguageSwitcher } from '@/components/shared/LanguageSwitcher';
 
+function isTotpRequired(e: any): boolean {
+  return e?.response?.status === 403 && e?.response?.data?.error?.code === 'TOTP_REQUIRED';
+}
+
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -44,6 +48,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           return true;
         }
       } catch (e) {
+        // Signed in but TOTP not enabled yet: go to enrolment, keep the session.
+        if (isTotpRequired(e)) {
+          router.replace('/setup-2fa');
+          return 'totp';
+        }
         logout();
       }
       return false;
@@ -54,10 +63,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   // Guard routing check
   useEffect(() => {
-    if (!authCheckQuery.isLoading && !isLoggedIn) {
+    if (!authCheckQuery.isLoading && !isLoggedIn && authCheckQuery.data !== 'totp') {
       router.replace('/login');
     }
-  }, [isLoggedIn, authCheckQuery.isLoading, router]);
+  }, [isLoggedIn, authCheckQuery.isLoading, authCheckQuery.data, router]);
 
   const handleLogout = () => {
     adminService.logout().finally(() => {

@@ -9,6 +9,10 @@ import { adminService } from '@/services/admin.service';
 import { Loader2 } from 'lucide-react';
 import { useT } from '@/i18n/I18nProvider';
 
+function isTotpRequired(e: any): boolean {
+  return e?.response?.status === 403 && e?.response?.data?.error?.code === 'TOTP_REQUIRED';
+}
+
 export default function LoginPageContainer() {
   const router = useRouter();
   const { isLoggedIn, setIsLoggedIn, logout } = useAdminStore();
@@ -24,6 +28,11 @@ export default function LoginPageContainer() {
           return true;
         }
       } catch (e) {
+        // Signed in but TOTP not enabled yet: go to enrolment, keep the session.
+        if (isTotpRequired(e)) {
+          router.replace('/setup-2fa');
+          return 'totp';
+        }
         logout();
       }
       return false;
