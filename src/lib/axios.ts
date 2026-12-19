@@ -81,6 +81,16 @@ api.interceptors.response.use(
     if (error.response?.data) {
       error.response.data = toCamelCase(error.response.data);
     }
+    // TOTP is mandatory for staff: the backend answers 403 TOTP_REQUIRED on
+    // every admin route until it is enabled -> go to the enrolment screen.
+    if (
+      typeof window !== 'undefined' &&
+      error.response?.status === 403 &&
+      error.response?.data?.error?.code === 'TOTP_REQUIRED' &&
+      window.location.pathname !== '/setup-2fa'
+    ) {
+      window.location.assign('/setup-2fa');
+    }
     return Promise.reject(error);
   }
 );
