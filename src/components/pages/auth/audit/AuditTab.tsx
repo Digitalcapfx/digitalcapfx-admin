@@ -5,8 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { adminService } from '@/services/admin.service';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { Badge } from '@/components/ui/Badge';
-import { Search, Users, Database } from 'lucide-react';
+import { Hash } from 'lucide-react';
 import { useI18n } from '@/i18n/I18nProvider';
 
 function decodeAuditDetails(raw: string | null | undefined, noDetails: string): string {
@@ -30,24 +29,58 @@ function decodeAuditDetails(raw: string | null | undefined, noDetails: string): 
   }
 }
 
+const RESOURCES = ['user', 'kyc', 'accounts', 'momo', 'limits', 'staff', 'departments'] as const;
+const PAGE_SIZE = 10;
+
+const selectClass =
+  'w-full h-[52px] rounded-[12px] bg-black/30 border border-white/10 px-4 text-xs text-white focus:outline-none focus:border-primary-500/80 cursor-pointer font-sans';
+
+type AuditLog = {
+  id: string;
+  created_at?: string; createdAt?: string; timestamp?: string;
+  staff_name?: string; staffName?: string; staff_email?: string; staffEmail?: string; actor?: string;
+  action?: string; resource?: string; resource_id?: string; resourceId?: string;
+  details?: string | null; ip_address?: string; ipAddress?: string;
+};
+
+type StaffOption = { id: string; label: string };
+
+function staffOptions(data: unknown): StaffOption[] {
+  const root = (data as { data?: unknown } | undefined)?.data ?? data;
+  const list = Array.isArray(root) ? root : (root as { staff?: unknown[] } | undefined)?.staff ?? [];
+  return (list as Record<string, unknown>[])
+    .map((s) => ({
+      id: String(s.id ?? s.userId ?? s.user_id ?? ''),
+      label: String(s.email ?? s.name ?? s.id ?? ''),
+    }))
+    .filter((s) => s.id);
+}
+
 export default function AuditTab() {
   const { t, intlLocale } = useI18n();
   const a = t.audit;
-  // Search & filter states
-  const [auditSearch, setAuditSearch] = useState('');
-  const [auditActor, setAuditActor] = useState('');
-  const [auditResourceType, setAuditResourceType] = useState('');
+  // Filters: the backend only understands staff_id, resource and resource_id.
+  const [staffId, setStaffId] = useState('');
+  const [resource, setResource] = useState('');
+  const [resourceId, setResourceId] = useState('');
   const [auditPage, setAuditPage] = useState(1);
+  const trimmedResourceId = resourceId.trim();
+  const hasFilters = Boolean(staffId || resource || trimmedResourceId);
 
-  // Queries
+  const staffQuery = useQuery({
+    queryKey: ['adminStaff'],
+    queryFn: () => adminService.getStaff(),
+  });
+  const staff = staffOptions(staffQuery.data);
+
   const auditLogsQuery = useQuery({
-    queryKey: ['adminAuditLogs', auditSearch, auditActor, auditResourceType, auditPage],
+    queryKey: ['adminAuditLogs', staffId, resource, trimmedResourceId, auditPage],
     queryFn: () => adminService.getAuditLogs({
-      search: auditSearch,
-      actor: auditActor || undefined,
-      resourceType: auditResourceType || undefined,
+      staffId: staffId || undefined,
+      resource: resource || undefined,
+      resourceId: trimmedResourceId || undefined,
       page: auditPage,
-      limit: 10
+      limit: PAGE_SIZE,
     }),
   });
 
@@ -59,6 +92,13 @@ export default function AuditTab() {
     : [];
   const totalLogs = auditResponse.total !== undefined ? auditResponse.total : auditLogsList.length;
 
+  const clearFilters = () => {
+    setStaffId('');
+    setResource('');
+    setResourceId('');
+    setAuditPage(1);
+  };
+
   return (
     <div className="space-y-6 text-left font-sans select-none">
       <div className="border-b border-white/5 pb-3">
@@ -68,28 +108,49 @@ export default function AuditTab() {
 
       {/* Filter inputs */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+        <div className="space-y-1.5 text-left">
+          <label htmlFor="audit-staff" className="text-xs font-semibold text-slate-400 block tracking-wide select-none">{a.actor}</label>
+          <select
+            id="audit-staff"
+            value={staffId}
+            onChange={(e) => { setStaffId(e.target.value); setAuditPage(1); }}
+            className={selectClass}
+          >
+            <option value="">{a.allStaff}</option>
+            {staff.map((s) => (
+              <option key={s.id} value={s.id}>{s.label}</option>
+            ))}
+          </select>
+        </div>
+        <div className="space-y-1.5 text-left">
+          <label htmlFor="audit-resource" className="text-xs font-semibold text-slate-400 block tracking-wide select-none">{a.resource}</label>
+          <select
+            id="audit-resource"
+            value={resource}
+            onChange={(e) => { setResource(e.target.value); setAuditPage(1); }}
+            className={selectClass}
+          >
+            <option value="">{a.allResources}</option>
+            {RESOURCES.map((r) => (
+              <option key={r} value={r}>{a.resources[r] ?? r}</option>
+            ))}
+          </select>
+        </div>
         <Input 
-          label={a.search} 
-          placeholder={a.searchPlaceholder} 
-          value={auditSearch}
-          onChange={(e) => { setAuditSearch(e.target.value); setAuditPage(1); }}
-          leftIcon={<Search className="h-4 w-4" />}
-        />
-        <Input 
-          label={a.actor} 
-          placeholder={a.actorPlaceholder} 
-          value={auditActor}
-          onChange={(e) => { setAuditActor(e.target.value); setAuditPage(1); }}
-          leftIcon={<Users className="h-4 w-4" />}
-        />
-        <Input 
-          label={a.resource} 
-          placeholder={a.resourcePlaceholder} 
-          value={auditResourceType}
-          onChange={(e) => { setAuditResourceType(e.target.value); setAuditPage(1); }}
-          leftIcon={<Database className="h-4 w-4" />}
+          label={a.resourceId} 
+          placeholder={a.resourceIdPlaceholder} 
+          value={resourceId}
+          onChange={(e) => { setResourceId(e.target.value); setAuditPage(1); }}
+          leftIcon={<Hash className="h-4 w-4" />}
         />
       </div>
+      {hasFilters && (
+        <div className="flex justify-end -mt-2">
+          <Button size="small" variant="ghost" onClick={clearFilters}>
+            {a.clear}
+          </Button>
+        </div>
+      )}
 
       {/* Table */}
       <div className="bg-[#0C1224] border border-white/5 rounded-3xl overflow-hidden shadow-xl">
@@ -110,11 +171,14 @@ export default function AuditTab() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/[0.03]">
-                {auditLogsList.map((log: any) => {
+                {(auditLogsList as AuditLog[]).map((log) => {
                   const createdAt = log.created_at || log.createdAt || log.timestamp;
-                  const actorName = log.staff_name || log.staffName || log.staff_email || log.actor || a.owner;
+                  // The axios layer camelCases responses; keep reading both spellings.
+                  const staffEmail = log.staffEmail || log.staff_email;
+                  const targetId = log.resourceId || log.resource_id;
+                  const actorName = log.staff_name || log.staffName || staffEmail || log.actor || a.owner;
                   const actionStr = log.action || 'system.event';
-                  const resourceStr = log.resource ? `${log.resource}${log.resource_id ? ` #${log.resource_id.slice(0, 8)}` : ''}` : '';
+                  const resourceStr = log.resource ? `${log.resource}${targetId ? ` #${targetId.slice(0, 8)}` : ''}` : '';
                   const decodedDetails = decodeAuditDetails(log.details, a.noDetails);
 
                   return (
@@ -124,7 +188,7 @@ export default function AuditTab() {
                       </td>
                       <td className="px-6 py-4">
                         <span className="font-bold text-primary-400 block text-xs">{actorName}</span>
-                        {log.staff_email && <span className="text-[10px] text-slate-500 font-mono block">{log.staff_email}</span>}
+                        {staffEmail && <span className="text-[10px] text-slate-500 font-mono block">{staffEmail}</span>}
                       </td>
                       <td className="px-6 py-4">
                         <span className="font-mono font-bold text-white block uppercase text-[11px]">
@@ -170,7 +234,7 @@ export default function AuditTab() {
           <Button 
             size="small" 
             variant="ghost"
-            disabled={auditLogsList.length < 10}
+            disabled={auditPage * PAGE_SIZE >= totalLogs || auditLogsList.length < PAGE_SIZE}
             onClick={() => setAuditPage(auditPage + 1)}
           >
             {t.common.next}

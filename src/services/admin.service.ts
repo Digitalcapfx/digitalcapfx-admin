@@ -343,11 +343,12 @@ export class AdminService {
   }
 
   // --- AUDIT TRAIL & COMPLIANCE ---
-  async getAuditLogs(params: { search?: string; actor?: string; resourceType?: string; page?: number; limit?: number }) {
+  /** The backend filters on staff_id (a UUID), resource and resource_id only. */
+  async getAuditLogs(params: { staffId?: string; resource?: string; resourceId?: string; page?: number; limit?: number }) {
     const query = new URLSearchParams();
-    if (params.search) query.append('search', params.search);
-    if (params.actor) query.append('actor', params.actor);
-    if (params.resourceType) query.append('resource_type', params.resourceType);
+    if (params.staffId) query.append('staff_id', params.staffId);
+    if (params.resource) query.append('resource', params.resource);
+    if (params.resourceId) query.append('resource_id', params.resourceId);
     if (params.page) query.append('page', String(params.page));
     if (params.limit) query.append('limit', String(params.limit));
 
