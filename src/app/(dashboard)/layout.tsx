@@ -18,7 +18,8 @@ import {
   Percent,
   History,
   Menu,
-  Smartphone
+  Smartphone,
+  ListChecks
 } from 'lucide-react';
 import { adminService } from '@/services/admin.service';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -78,6 +79,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   };
 
   const navItems = [
+    { href: '/queue', label: t.shell.nav.queue, icon: ListChecks },
     { href: '/', label: t.shell.nav.overview, icon: LayoutDashboard },
     { href: '/kyc', label: t.shell.nav.kyc, icon: ShieldCheck },
     { href: '/users', label: t.shell.nav.users, icon: Users },
