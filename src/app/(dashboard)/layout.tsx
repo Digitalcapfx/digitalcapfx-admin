@@ -130,7 +130,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         {/* Navigation list */}
         <nav className="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto scrollbar-thin">
           {navItems.map((item) => {
-            const isActive = pathname === item.href;
+            // Sub-pages (e.g. /users/<id>) keep their section highlighted.
+            const isActive = pathname === item.href || (item.href !== '/' && pathname.startsWith(`${item.href}/`));
             const Icon = item.icon;
             return (
               <Link

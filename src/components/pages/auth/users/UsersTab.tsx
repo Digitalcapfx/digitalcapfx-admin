@@ -1,26 +1,18 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  adminService,
-  UserLimitsOverridePayload,
-  AdminBalanceChangeRequest,
-  AdminUpdateBankingRequest,
-} from '@/services/admin.service';
-import { toast } from 'sonner';
+import { useRouter } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
+import { adminService } from '@/services/admin.service';
 import { useT } from '@/i18n/I18nProvider';
 
 // Modular Components
 import { UserFilterBar } from './components/UserFilterBar';
 import { UserTable } from './components/UserTable';
-import { UserDetailModal } from './components/UserDetailModal';
-import { DeleteUserModal } from './components/DeleteUserModal';
 
 export default function UsersTab() {
-  const queryClient = useQueryClient();
   const t = useT();
-  const tt = t.users.toast;
+  const router = useRouter();
 
   // Search & filter states
   const [userSearch, setUserSearch] = useState('');
@@ -28,11 +20,6 @@ export default function UsersTab() {
   const [userActiveFilter, setUserActiveFilter] = useState('');
   const [userPage, setUserPage] = useState(1);
 
-  // Selected user for detail modal & user scheduled for deletion modal
-  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
-  const [deletingUser, setDeletingUser] = useState<{ id: string; name?: string; email?: string } | null>(null);
-
-  // Queries
   const usersQuery = useQuery({
     queryKey: ['adminUsers', userSearch, userKycFilter, userActiveFilter, userPage],
     queryFn: () => adminService.getUsers({
@@ -42,133 +29,6 @@ export default function UsersTab() {
       page: userPage,
       limit: 10
     }),
-  });
-
-  const userDetailQuery = useQuery({
-    queryKey: ['adminUserDetail', selectedUserId],
-    queryFn: () => adminService.getUserDetail(selectedUserId!),
-    enabled: !!selectedUserId,
-  });
-
-  const userTxQuery = useQuery({
-    queryKey: ['adminUserTransactions', selectedUserId],
-    queryFn: () => adminService.getUserTransactions(selectedUserId!, 1, 10),
-    enabled: !!selectedUserId,
-  });
-
-  const userLimitsQuery = useQuery({
-    queryKey: ['adminUserLimits', selectedUserId],
-    queryFn: () => adminService.getUserLimits(selectedUserId!),
-    enabled: !!selectedUserId,
-  });
-
-  const customerAccountsQuery = useQuery({
-    queryKey: ['adminCustomerAccounts', selectedUserId],
-    queryFn: () => adminService.getCustomerAccounts(selectedUserId!),
-    enabled: !!selectedUserId,
-  });
-
-  // Mutations
-  const toggleUserMutation = useMutation({
-    mutationFn: (payload: { id: string; active: boolean }) => adminService.toggleUserStatus(payload.id, payload.active),
-    onSuccess: (_, variables) => {
-      toast.success(tt.toggled(variables.active));
-      queryClient.invalidateQueries({ queryKey: ['adminUserDetail'] });
-      queryClient.invalidateQueries({ queryKey: ['adminUsers'] });
-    },
-    onError: () => toast.error(tt.toggleFailed)
-  });
-
-  const changeAccountTypeMutation = useMutation({
-    mutationFn: (payload: { id: string; accountType: string }) => adminService.updateUserAccountType(payload.id, payload.accountType),
-    onSuccess: (_, variables) => {
-      toast.success(tt.accountType(variables.accountType));
-      queryClient.invalidateQueries({ queryKey: ['adminUserDetail'] });
-      queryClient.invalidateQueries({ queryKey: ['adminUsers'] });
-    },
-    onError: () => toast.error(tt.accountTypeFailed)
-  });
-
-  const resetKycMutation = useMutation({
-    mutationFn: (id: string) => adminService.resetUserKYC(id),
-    onSuccess: () => {
-      toast.success(tt.kycReset);
-      queryClient.invalidateQueries({ queryKey: ['adminUserDetail'] });
-      queryClient.invalidateQueries({ queryKey: ['adminUsers'] });
-    },
-    onError: () => toast.error(tt.kycResetFailed)
-  });
-
-  const deleteUserMutation = useMutation({
-    mutationFn: (id: string) => adminService.deleteUser(id),
-    onSuccess: () => {
-      toast.success(tt.deleted);
-      setDeletingUser(null);
-      setSelectedUserId(null);
-      queryClient.invalidateQueries({ queryKey: ['adminUsers'] });
-    },
-    onError: (err: any) => {
-      const msg = err.response?.data?.error?.message || err.response?.data?.message || tt.deleteFailed;
-      toast.error(msg);
-    }
-  });
-
-  const updateLimitsOverrideMutation = useMutation({
-    mutationFn: (payload: UserLimitsOverridePayload) => adminService.setUserLimits(selectedUserId!, payload),
-    onSuccess: () => {
-      toast.success(tt.limitsApplied);
-      queryClient.invalidateQueries({ queryKey: ['adminUserLimits', selectedUserId] });
-    },
-    onError: () => toast.error(tt.limitsFailed)
-  });
-
-  const clearLimitsOverrideMutation = useMutation({
-    mutationFn: () => adminService.clearUserLimits(selectedUserId!),
-    onSuccess: () => {
-      toast.success(tt.limitsCleared);
-      queryClient.invalidateQueries({ queryKey: ['adminUserLimits', selectedUserId] });
-    },
-    onError: () => toast.error(tt.limitsClearFailed)
-  });
-
-  const updateBalanceMutation = useMutation({
-    mutationFn: (payload: { currency: string; data: AdminBalanceChangeRequest }) =>
-      adminService.updateCustomerBalance(selectedUserId!, payload.currency, payload.data),
-    onSuccess: () => {
-      toast.success(tt.balanceUpdated);
-      queryClient.invalidateQueries({ queryKey: ['adminCustomerAccounts', selectedUserId] });
-      queryClient.invalidateQueries({ queryKey: ['adminUserDetail', selectedUserId] });
-    },
-    onError: (err: any) => {
-      const msg = err.response?.data?.error?.message || tt.balanceFailed;
-      toast.error(msg);
-    }
-  });
-
-  const updateBankingMutation = useMutation({
-    mutationFn: (payload: { currency: string; data: AdminUpdateBankingRequest }) =>
-      adminService.updateCustomerBanking(selectedUserId!, payload.currency, payload.data),
-    onSuccess: () => {
-      toast.success(tt.bankingUpdated);
-      queryClient.invalidateQueries({ queryKey: ['adminCustomerAccounts', selectedUserId] });
-    },
-    onError: (err: any) => {
-      const msg = err.response?.data?.error?.message || tt.bankingFailed;
-      toast.error(msg);
-    }
-  });
-
-  const toggleAccountStatusMutation = useMutation({
-    mutationFn: (payload: { currency: string; enabled: boolean }) =>
-      adminService.toggleCustomerAccountStatus(selectedUserId!, payload.currency, payload.enabled),
-    onSuccess: (_, vars) => {
-      toast.success(tt.accountStatus(vars.enabled));
-      queryClient.invalidateQueries({ queryKey: ['adminCustomerAccounts', selectedUserId] });
-    },
-    onError: (err: any) => {
-      const msg = err.response?.data?.error?.message || tt.accountStatusFailed;
-      toast.error(msg);
-    }
   });
 
   const usersResponse = usersQuery.data?.data || usersQuery.data || {};
@@ -193,50 +53,14 @@ export default function UsersTab() {
         onActiveFilterChange={(a) => { setUserActiveFilter(a); setUserPage(1); }}
       />
 
-      {/* 2. Users Directory Table */}
+      {/* 2. Users Directory Table: a row opens the full customer profile */}
       <UserTable
         usersList={usersList}
         total={totalUsers}
         page={userPage}
         isLoading={usersQuery.isLoading}
         onPageChange={(p) => setUserPage(p)}
-        onSelectUser={(id) => setSelectedUserId(id)}
-      />
-
-      {/* 3. User Detail Modal */}
-      <UserDetailModal
-        selectedUserId={selectedUserId}
-        userDetailQuery={userDetailQuery}
-        userTxQuery={userTxQuery}
-        userLimitsQuery={userLimitsQuery}
-        customerAccountsQuery={customerAccountsQuery}
-        onClose={() => setSelectedUserId(null)}
-        onToggleUser={(p) => toggleUserMutation.mutate(p)}
-        onChangeAccountType={(p) => changeAccountTypeMutation.mutate(p)}
-        onResetKyc={(id) => resetKycMutation.mutate(id)}
-        onDeleteUser={(u) => setDeletingUser(u)}
-        onUpdateLimitsOverride={(p) => updateLimitsOverrideMutation.mutate(p)}
-        onClearLimitsOverride={() => clearLimitsOverrideMutation.mutate()}
-        onUpdateBalance={(currency, data) => updateBalanceMutation.mutate({ currency, data })}
-        onUpdateBanking={(currency, data) => updateBankingMutation.mutate({ currency, data })}
-        onToggleAccountStatus={(currency, enabled) => toggleAccountStatusMutation.mutate({ currency, enabled })}
-        isTogglePending={toggleUserMutation.isPending}
-        isAccountTypePending={changeAccountTypeMutation.isPending}
-        isResetKycPending={resetKycMutation.isPending}
-        isUpdateLimitsPending={updateLimitsOverrideMutation.isPending}
-        isClearLimitsPending={clearLimitsOverrideMutation.isPending}
-        isUpdateBalancePending={updateBalanceMutation.isPending}
-        isUpdateBankingPending={updateBankingMutation.isPending}
-        isToggleAccountStatusPending={toggleAccountStatusMutation.isPending}
-      />
-
-      {/* 4. Delete User Confirmation Modal */}
-      <DeleteUserModal
-        open={Boolean(deletingUser)}
-        onClose={() => setDeletingUser(null)}
-        onConfirm={() => deletingUser && deleteUserMutation.mutate(deletingUser.id)}
-        user={deletingUser}
-        isLoading={deleteUserMutation.isPending}
+        onSelectUser={(id) => router.push(`/users/${id}`)}
       />
     </div>
   );

@@ -14,8 +14,12 @@ import { AdminBalanceChangeRequest, AdminUpdateBankingRequest } from '@/services
 import { useI18n } from '@/i18n/I18nProvider';
 import { ReprovisionFiatPanel } from './ReprovisionFiatPanel';
 
+export type UserDetailTab = 'profile' | 'wallets' | 'transactions' | 'limits';
+
 interface UserDetailModalProps {
   selectedUserId: string | null;
+  /** Tab shown when the modal opens. */
+  initialTab?: UserDetailTab;
   userDetailQuery: any;
   userTxQuery: any;
   userLimitsQuery: any;
@@ -42,6 +46,7 @@ interface UserDetailModalProps {
 
 export function UserDetailModal({
   selectedUserId,
+  initialTab = 'profile',
   userDetailQuery,
   userTxQuery,
   userLimitsQuery,
@@ -67,7 +72,7 @@ export function UserDetailModal({
 }: UserDetailModalProps) {
   const { t, intlLocale } = useI18n();
   const d = t.users.detail;
-  const [modalTab, setModalTab] = useState<'profile' | 'wallets' | 'transactions' | 'limits'>('profile');
+  const [modalTab, setModalTab] = useState<UserDetailTab>(initialTab);
   const [txPage, setTxPage] = useState(1);
 
   // Confirmation Modal State

@@ -103,6 +103,7 @@ export const queue = defineMessages({
       difference: 'Écart',
       treasuryHint: "L'écart doit être expliqué par la finance avant la clôture.",
       openOverview: "Voir le détail dans la vue d'ensemble",
+      openProfile: 'Ouvrir la fiche client',
     },
     toast: {
       depositConfirmed: 'Dépôt confirmé et crédité.',
@@ -219,6 +220,7 @@ export const queue = defineMessages({
       difference: 'Difference',
       treasuryHint: 'Finance must explain the gap before closing.',
       openOverview: 'See details in the overview',
+      openProfile: 'Open customer profile',
     },
     toast: {
       depositConfirmed: 'Deposit confirmed and credited.',

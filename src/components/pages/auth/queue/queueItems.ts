@@ -1,14 +1,6 @@
-/** A record as the admin API returns it (snake_case, sometimes camelCase). */
-export type ApiRecord = Record<string, unknown>;
+import { field, type ApiRecord } from '@/lib/apiRecord';
 
-/** First non-empty value among `keys`, as a string. */
-export function field(o: ApiRecord | null | undefined, ...keys: string[]): string {
-  for (const k of keys) {
-    const v = o?.[k];
-    if (v !== undefined && v !== null && v !== '') return String(v);
-  }
-  return '';
-}
+export { field, type ApiRecord };
 
 export interface TreasuryGap {
   wallet: number;

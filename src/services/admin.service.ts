@@ -356,6 +356,15 @@ export class AdminService {
     return res.data;
   }
 
+  /** Audit entries about one resource (e.g. resource "user" + the user's id). */
+  async getResourceAuditLog(params: { resource: string; resourceId: string; page?: number; limit?: number }) {
+    const query = new URLSearchParams({ resource: params.resource, resource_id: params.resourceId });
+    if (params.page) query.append('page', String(params.page));
+    if (params.limit) query.append('limit', String(params.limit));
+    const res = await api.get(`/admin/audit-log?${query.toString()}`);
+    return res.data;
+  }
+
   // --- MANUAL MOBILE MONEY (MOMO) MODULE ---
   async getMomoAccounts() {
     const res = await api.get('/admin/momo/accounts');

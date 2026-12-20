@@ -97,6 +97,7 @@ export function QueueDetailPanel({ item, onClose, onHandled, onOpenKyc }: QueueD
     fields.push([d.kycStatus, t.common.status(field(raw, 'kyc_status', 'kycStatus') || 'pending')]);
   }
   if (dateStr) fields.push([d.submittedAt, dateStr]);
+  const customerId = item.kind === 'kyc' ? item.id : field(raw, 'userId', 'user_id');
 
   const inputCls =
     'w-full bg-black/30 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-primary-500/70';
@@ -224,6 +225,12 @@ export function QueueDetailPanel({ item, onClose, onHandled, onOpenKyc }: QueueD
             </button>
           </div>
         </div>
+      )}
+
+      {customerId && (
+        <Link href={`/users/${customerId}`} className="block text-center text-sm font-bold text-cyan-300 hover:text-white">
+          {d.openProfile} →
+        </Link>
       )}
 
       {(item.kind === 'deposit' || item.kind === 'withdrawal') && rejecting && (

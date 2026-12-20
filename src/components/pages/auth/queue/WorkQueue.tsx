@@ -8,6 +8,7 @@ import { adminService } from '@/services/admin.service';
 import { useI18n } from '@/i18n/I18nProvider';
 import { cn, formatCurrencyByLocale } from '@/lib/utils';
 import { KycReviewModal } from '@/components/shared/KycReviewModal';
+import { useKycReview } from '@/components/shared/useKycReview';
 import { ConfirmModal } from '@/components/shared/ConfirmModal';
 import { buildQueue, field, formatWait, unwrapList, type ApiRecord, type QueueItem, type QueueKind } from './queueItems';
 import { QueueDetailPanel, apiErrorMessage } from './QueueDetailPanel';
@@ -32,7 +33,6 @@ export default function WorkQueue() {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [bulkOpen, setBulkOpen] = useState(false);
-  const [kycUserId, setKycUserId] = useState<string | null>(null);
   // Re-render every minute so waiting times stay current between refetches.
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -169,40 +169,8 @@ export default function WorkQueue() {
     });
 
   // KYC review reuses the KYC hub's modal and actions.
-  const kycDetailQuery = useQuery({
-    queryKey: ['adminKYCDetail', kycUserId],
-    queryFn: () => (kycUserId ? adminService.getKYCDetail(kycUserId) : null),
-    enabled: Boolean(kycUserId),
-  });
-  const tt = t.kyc.toast;
-  const afterKyc = (message: string, close = true) => {
-    toast.success(message);
-    queryClient.invalidateQueries({ queryKey: ['adminPendingKYC'] });
-    queryClient.invalidateQueries({ queryKey: ['adminKYCDetail'] });
-    queryClient.invalidateQueries({ queryKey: ['adminStats'] });
-    if (close) setKycUserId(null);
-  };
-  const approveKyc = useMutation({
-    mutationFn: (id: string) => adminService.approveKYC(id),
-    onSuccess: () => afterKyc(tt.approved),
-    onError: (err: unknown) => toast.error(apiErrorMessage(err, tt.approveFailed)),
-  });
-  const rejectKyc = useMutation({
-    mutationFn: (p: { id: string; reason: string }) => adminService.rejectKYC(p.id, p.reason),
-    onSuccess: () => afterKyc(tt.rejected),
-    onError: (err: unknown) => toast.error(apiErrorMessage(err, tt.rejectFailed)),
-  });
-  const releaseKyc = useMutation({
-    mutationFn: (id: string) => adminService.releaseKYC(id),
-    onSuccess: () => afterKyc(tt.released, false),
-    onError: () => toast.error(tt.releaseFailed),
-  });
-  const resetKyc = useMutation({
-    mutationFn: (id: string) => adminService.resetUserKYC(id),
-    onSuccess: () => afterKyc(tt.reset),
-    onError: () => toast.error(tt.resetFailed),
-  });
-  const kycFromList = unwrapList(kycQuery.data).find((k) => field(k, 'id', 'user_id', 'userId') === kycUserId);
+  const kyc = useKycReview();
+  const kycFromList = unwrapList(kycQuery.data).find((k) => field(k, 'id', 'user_id', 'userId') === kyc.userId);
 
   const kpis = [
     { label: q.kpi.pending, value: String(items.length), hint: q.kpi.pendingHint(lateCount), alert: false },
@@ -406,7 +374,7 @@ export default function WorkQueue() {
               item={selected}
               onClose={() => setSelectedKey(null)}
               onHandled={() => setSelectedKey(null)}
-              onOpenKyc={(id) => setKycUserId(id)}
+              onOpenKyc={(id) => kyc.open(id)}
             />
           ) : (
             <div className="rounded-2xl border border-dashed border-white/10 p-8 text-center text-sm text-slate-400">
@@ -427,19 +395,7 @@ export default function WorkQueue() {
         isLoading={bulkConfirm.isPending}
       />
 
-      <KycReviewModal
-        selectedUserId={kycUserId}
-        detailData={kycDetailQuery.data?.data || kycDetailQuery.data || {}}
-        selectedUserFromList={kycFromList}
-        isLoading={kycDetailQuery.isLoading}
-        onClose={() => setKycUserId(null)}
-        onApprove={(id) => approveKyc.mutate(id)}
-        onReject={(p) => rejectKyc.mutate(p)}
-        onReleaseManualLock={(id) => releaseKyc.mutate(id)}
-        onResetUserKyc={(id) => resetKyc.mutate(id)}
-        isApprovePending={approveKyc.isPending}
-        isRejectPending={rejectKyc.isPending}
-      />
+      <KycReviewModal {...kyc.modalProps(kycFromList)} />
     </div>
   );
 }
