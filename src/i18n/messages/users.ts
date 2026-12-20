@@ -110,7 +110,8 @@ export const users = defineMessages({
       recentHistory: 'Dernières actions de l\'équipe',
       seeAllHistory: 'Tout voir',
       noHistory: 'Aucune action enregistrée sur ce client.',
-      historyNote: "Les traitements MoMo ne sont pas encore rattachés au client dans le journal d'audit.",
+      momoCharge: (amount: string) => `frais ${amount}`,
+      momoRefunded: 'remboursé',
       col: { date: 'Date', type: 'Type', amount: 'Montant', fee: 'Frais', status: 'Statut', reference: 'Référence', actor: 'Par', action: 'Action' },
       txTypes: {
         deposit: 'Dépôt',
@@ -143,6 +144,10 @@ export const users = defineMessages({
         'account.balance': 'Solde modifié',
         'account.banking': 'Coordonnées bancaires modifiées',
         'account.status': "Statut d'un compte en devise modifié",
+        'momo.deposit_confirm': 'Dépôt Mobile Money confirmé',
+        'momo.deposit_reject': 'Dépôt Mobile Money rejeté',
+        'momo.withdrawal_complete': 'Retrait Mobile Money payé',
+        'momo.withdrawal_reject': 'Retrait Mobile Money rejeté',
       } as Record<string, string>,
     },
     detail: {
@@ -382,7 +387,8 @@ export const users = defineMessages({
       recentHistory: 'Recent staff actions',
       seeAllHistory: 'See all',
       noHistory: 'No action recorded on this customer.',
-      historyNote: 'MoMo processing is not yet linked to the customer in the audit log.',
+      momoCharge: (amount: string) => `fee ${amount}`,
+      momoRefunded: 'refunded',
       col: { date: 'Date', type: 'Type', amount: 'Amount', fee: 'Fee', status: 'Status', reference: 'Reference', actor: 'By', action: 'Action' },
       txTypes: {
         deposit: 'Deposit',
@@ -415,6 +421,10 @@ export const users = defineMessages({
         'account.balance': 'Balance changed',
         'account.banking': 'Banking details changed',
         'account.status': 'Currency account status changed',
+        'momo.deposit_confirm': 'Mobile Money deposit confirmed',
+        'momo.deposit_reject': 'Mobile Money deposit rejected',
+        'momo.withdrawal_complete': 'Mobile Money cash-out paid',
+        'momo.withdrawal_reject': 'Mobile Money cash-out rejected',
       } as Record<string, string>,
     },
     detail: {

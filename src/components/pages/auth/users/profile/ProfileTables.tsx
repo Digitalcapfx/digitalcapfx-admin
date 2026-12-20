@@ -106,18 +106,20 @@ export function useCustomerAudit(userId: string) {
     queryKey: ['adminUserAudit', userId],
     queryFn: async () => {
       // "accounts" covers balance, banking and status changes on the customer's
-      // currency accounts (filed under the user id since backend migration 000036).
-      const [user, kyc, accounts] = await Promise.all([
+      // currency accounts, "momo" the review of their deposits and cash-outs. The
+      // backend files both under the user id since migrations 000036 and 000037.
+      const [user, kyc, accounts, momo] = await Promise.all([
         adminService.getResourceAuditLog({ resource: 'user', resourceId: userId, limit: 50 }),
         adminService.getResourceAuditLog({ resource: 'kyc', resourceId: userId, limit: 50 }),
         adminService.getResourceAuditLog({ resource: 'accounts', resourceId: userId, limit: 50 }),
+        adminService.getResourceAuditLog({ resource: 'momo', resourceId: userId, limit: 50 }),
       ]);
       const logs = (res: unknown) => {
         const body = (res as ApiRecord | null)?.data ?? res;
         const l = (body as ApiRecord | null)?.logs;
         return Array.isArray(l) ? (l as ApiRecord[]) : [];
       };
-      return [...logs(user), ...logs(kyc), ...logs(accounts)].sort((a, b) =>
+      return [...logs(user), ...logs(kyc), ...logs(accounts), ...logs(momo)].sort((a, b) =>
         field(b, 'createdAt', 'created_at').localeCompare(field(a, 'createdAt', 'created_at')),
       );
     },
@@ -139,9 +141,29 @@ function auditDetails(log: ApiRecord): ApiRecord {
 
 type ProfileMessages = ReturnType<typeof useI18n>['t']['users']['profile'];
 
-/** A short line for currency-account entries: what changed, on which currency. */
-function accountSummary(action: string, d: ApiRecord, p: ProfileMessages, intlLocale: string): string {
+const asNumber = (v: unknown): number | null => {
+  const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() ? Number(v) : NaN;
+  return Number.isFinite(n) ? n : null;
+};
+
+/** A short line for money entries: what changed, on which currency. */
+function entrySummary(action: string, d: ApiRecord, p: ProfileMessages, intlLocale: string): string {
   const currency = typeof d.currency === 'string' ? d.currency : '';
+  const fmt = (v: unknown) => {
+    const n = asNumber(v);
+    return n === null ? '' : new Intl.NumberFormat(intlLocale, { maximumFractionDigits: 2 }).format(n);
+  };
+  const note = typeof d.note === 'string' && d.note ? ` · ${d.note}` : '';
+  if (action === 'momo.deposit_confirm') {
+    const charge = asNumber(d.charge) ? ` · ${p.momoCharge(fmt(d.charge))}` : '';
+    return `${currency} ${fmt(d.credited)}${charge}`;
+  }
+  if (action === 'momo.deposit_reject') return `${currency} ${fmt(d.claimed)}${note}`;
+  if (action === 'momo.withdrawal_complete') {
+    const charge = asNumber(d.charge) ? ` · ${p.momoCharge(fmt(d.charge))}` : '';
+    return `${currency} ${fmt(d.payout ?? d.amount)}${charge}`;
+  }
+  if (action === 'momo.withdrawal_reject') return `${currency} ${fmt(d.amount)} · ${p.momoRefunded}${note}`;
   if (action === 'account.balance' && typeof d.delta === 'number') {
     const amount = new Intl.NumberFormat(intlLocale, { maximumFractionDigits: 2, signDisplay: 'always' }).format(d.delta);
     const reason = typeof d.reason === 'string' && d.reason ? ` · ${d.reason}` : '';
@@ -167,7 +189,7 @@ export function HistoryList({ rows, limit }: { rows: ApiRecord[]; limit?: number
         const action = field(log, 'action');
         const created = field(log, 'createdAt', 'created_at');
         const actor = field(log, 'staffName', 'staff_name', 'staffEmail', 'staff_email') || p.system;
-        const summary = action.startsWith('account.') ? accountSummary(action, auditDetails(log), p, intlLocale) : '';
+        const summary = /^(account|momo)\./.test(action) ? entrySummary(action, auditDetails(log), p, intlLocale) : '';
         return (
           <li key={field(log, 'id') || i} className="flex gap-3 text-sm">
             <span className="text-slate-500 w-36 shrink-0 whitespace-nowrap">{created ? new Date(created).toLocaleString(intlLocale) : '—'}</span>

@@ -293,7 +293,6 @@ export default function ClientProfile({ userId }: { userId: string }) {
       {tab === 'history' && (
         <section className={cn(card, 'space-y-3')}>
           {audit.isLoading ? <p className="text-sm text-slate-400">{p.loading}</p> : <HistoryList rows={audit.data ?? []} />}
-          <p className="text-xs text-slate-500">{p.historyNote}</p>
         </section>
       )}
 
