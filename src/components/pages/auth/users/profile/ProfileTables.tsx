@@ -105,20 +105,55 @@ export function useCustomerAudit(userId: string) {
   return useQuery({
     queryKey: ['adminUserAudit', userId],
     queryFn: async () => {
-      const [user, kyc] = await Promise.all([
+      // "accounts" covers balance, banking and status changes on the customer's
+      // currency accounts (filed under the user id since backend migration 000036).
+      const [user, kyc, accounts] = await Promise.all([
         adminService.getResourceAuditLog({ resource: 'user', resourceId: userId, limit: 50 }),
         adminService.getResourceAuditLog({ resource: 'kyc', resourceId: userId, limit: 50 }),
+        adminService.getResourceAuditLog({ resource: 'accounts', resourceId: userId, limit: 50 }),
       ]);
       const logs = (res: unknown) => {
         const body = (res as ApiRecord | null)?.data ?? res;
         const l = (body as ApiRecord | null)?.logs;
         return Array.isArray(l) ? (l as ApiRecord[]) : [];
       };
-      return [...logs(user), ...logs(kyc)].sort((a, b) =>
+      return [...logs(user), ...logs(kyc), ...logs(accounts)].sort((a, b) =>
         field(b, 'createdAt', 'created_at').localeCompare(field(a, 'createdAt', 'created_at')),
       );
     },
   });
+}
+
+/** Audit details arrive as base64-encoded JSON. */
+function auditDetails(log: ApiRecord): ApiRecord {
+  const raw = log.details;
+  if (typeof raw !== 'string' || !raw) return {};
+  try {
+    const bytes = Uint8Array.from(atob(raw), (c) => c.charCodeAt(0));
+    const parsed: unknown = JSON.parse(new TextDecoder().decode(bytes));
+    return parsed && typeof parsed === 'object' ? (parsed as ApiRecord) : {};
+  } catch {
+    return {};
+  }
+}
+
+type ProfileMessages = ReturnType<typeof useI18n>['t']['users']['profile'];
+
+/** A short line for currency-account entries: what changed, on which currency. */
+function accountSummary(action: string, d: ApiRecord, p: ProfileMessages, intlLocale: string): string {
+  const currency = typeof d.currency === 'string' ? d.currency : '';
+  if (action === 'account.balance' && typeof d.delta === 'number') {
+    const amount = new Intl.NumberFormat(intlLocale, { maximumFractionDigits: 2, signDisplay: 'always' }).format(d.delta);
+    const reason = typeof d.reason === 'string' && d.reason ? ` · ${d.reason}` : '';
+    return `${currency} ${amount}${reason}`;
+  }
+  if (action === 'account.status') {
+    return `${currency} · ${d.status === 'active' ? p.active : p.disabled}`;
+  }
+  if (action === 'account.banking') {
+    return Array.isArray(d.fields) && d.fields.length ? `${currency} · ${d.fields.join(', ')}` : currency;
+  }
+  return '';
 }
 
 export function HistoryList({ rows, limit }: { rows: ApiRecord[]; limit?: number }) {
@@ -132,12 +167,14 @@ export function HistoryList({ rows, limit }: { rows: ApiRecord[]; limit?: number
         const action = field(log, 'action');
         const created = field(log, 'createdAt', 'created_at');
         const actor = field(log, 'staffName', 'staff_name', 'staffEmail', 'staff_email') || p.system;
+        const summary = action.startsWith('account.') ? accountSummary(action, auditDetails(log), p, intlLocale) : '';
         return (
           <li key={field(log, 'id') || i} className="flex gap-3 text-sm">
             <span className="text-slate-500 w-36 shrink-0 whitespace-nowrap">{created ? new Date(created).toLocaleString(intlLocale) : '—'}</span>
             <span className="min-w-0">
               <span className="text-slate-100">{p.auditActions[action] ?? action}</span>
               <span className="text-slate-400"> · {actor}</span>
+              {summary && <span className="block text-xs text-slate-400 break-words">{summary}</span>}
             </span>
           </li>
         );

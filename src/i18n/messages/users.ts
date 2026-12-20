@@ -110,7 +110,7 @@ export const users = defineMessages({
       recentHistory: 'Dernières actions de l\'équipe',
       seeAllHistory: 'Tout voir',
       noHistory: 'Aucune action enregistrée sur ce client.',
-      historyNote: "Les ajustements de solde et les traitements MoMo ne sont pas encore rattachés au client dans le journal d'audit.",
+      historyNote: "Les traitements MoMo ne sont pas encore rattachés au client dans le journal d'audit.",
       col: { date: 'Date', type: 'Type', amount: 'Montant', fee: 'Frais', status: 'Statut', reference: 'Référence', actor: 'Par', action: 'Action' },
       txTypes: {
         deposit: 'Dépôt',
@@ -140,6 +140,9 @@ export const users = defineMessages({
         'limits.user_override_set': 'Plafonds personnalisés appliqués',
         'limits.user_override_clear': 'Plafonds personnalisés retirés',
         'kyc.reset': 'KYC réinitialisé',
+        'account.balance': 'Solde modifié',
+        'account.banking': 'Coordonnées bancaires modifiées',
+        'account.status': "Statut d'un compte en devise modifié",
       } as Record<string, string>,
     },
     detail: {
@@ -379,7 +382,7 @@ export const users = defineMessages({
       recentHistory: 'Recent staff actions',
       seeAllHistory: 'See all',
       noHistory: 'No action recorded on this customer.',
-      historyNote: 'Balance adjustments and MoMo processing are not yet linked to the customer in the audit log.',
+      historyNote: 'MoMo processing is not yet linked to the customer in the audit log.',
       col: { date: 'Date', type: 'Type', amount: 'Amount', fee: 'Fee', status: 'Status', reference: 'Reference', actor: 'By', action: 'Action' },
       txTypes: {
         deposit: 'Deposit',
@@ -409,6 +412,9 @@ export const users = defineMessages({
         'limits.user_override_set': 'Custom limits applied',
         'limits.user_override_clear': 'Custom limits removed',
         'kyc.reset': 'KYC reset',
+        'account.balance': 'Balance changed',
+        'account.banking': 'Banking details changed',
+        'account.status': 'Currency account status changed',
       } as Record<string, string>,
     },
     detail: {
