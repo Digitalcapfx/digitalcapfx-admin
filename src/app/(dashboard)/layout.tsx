@@ -18,7 +18,8 @@ import {
   Percent,
   History,
   Menu,
-  Smartphone
+  Smartphone,
+  ListChecks
 } from 'lucide-react';
 import { adminService } from '@/services/admin.service';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -78,6 +79,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   };
 
   const navItems = [
+    { href: '/queue', label: t.shell.nav.queue, icon: ListChecks },
     { href: '/', label: t.shell.nav.overview, icon: LayoutDashboard },
     { href: '/kyc', label: t.shell.nav.kyc, icon: ShieldCheck },
     { href: '/users', label: t.shell.nav.users, icon: Users },
@@ -128,7 +130,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         {/* Navigation list */}
         <nav className="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto scrollbar-thin">
           {navItems.map((item) => {
-            const isActive = pathname === item.href;
+            // Sub-pages (e.g. /users/<id>) keep their section highlighted.
+            const isActive = pathname === item.href || (item.href !== '/' && pathname.startsWith(`${item.href}/`));
             const Icon = item.icon;
             return (
               <Link

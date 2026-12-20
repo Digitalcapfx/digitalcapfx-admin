@@ -10,6 +10,7 @@ import { audit } from './messages/audit';
 import { rates } from './messages/rates';
 import { overview } from './messages/overview';
 import { momo } from './messages/momo';
+import { queue } from './messages/queue';
 
 const namespaces = {
   common,
@@ -23,6 +24,7 @@ const namespaces = {
   rates,
   overview,
   momo,
+  queue,
 };
 
 type Namespaces = typeof namespaces;

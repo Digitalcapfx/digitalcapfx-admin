@@ -73,12 +73,15 @@ export interface AdminAccountStatusRequest {
   enabled: boolean;
 }
 
+/**
+ * GET /admin/reconciliation/nomba, as the app receives it: the axios layer
+ * camelCases the backend's nomba_wallet_balance / ledger_total_ngn.
+ */
 export interface NombaReconciliationResponse {
-  merchant_balance?: number;
-  total_customer_ledger_balance?: number;
+  currency?: string;
+  nombaWalletBalance?: number;
+  ledgerTotalNgn?: number;
   difference?: number;
-  status?: string;
-  [key: string]: any;
 }
 
 export class AdminService {
@@ -176,6 +179,12 @@ export class AdminService {
   // --- USER SPECIFIC TRANSACTIONS, KYC RESET, LIMITS OVERRIDES ---
   async getUserTransactions(id: string, page = 1, limit = 10) {
     const res = await api.get(`/admin/users/${id}/transactions?page=${page}&limit=${limit}`);
+    return res.data;
+  }
+
+  /** Re-runs fiat account provisioning (Nomba NGN, Nilos EUR/GBP/USD). Idempotent. */
+  async reprovisionFiat(id: string) {
+    const res = await api.post(`/admin/users/${id}/reprovision-fiat`, {});
     return res.data;
   }
 
@@ -334,16 +343,26 @@ export class AdminService {
   }
 
   // --- AUDIT TRAIL & COMPLIANCE ---
-  async getAuditLogs(params: { search?: string; actor?: string; resourceType?: string; page?: number; limit?: number }) {
+  /** The backend filters on staff_id (a UUID), resource and resource_id only. */
+  async getAuditLogs(params: { staffId?: string; resource?: string; resourceId?: string; page?: number; limit?: number }) {
     const query = new URLSearchParams();
-    if (params.search) query.append('search', params.search);
-    if (params.actor) query.append('actor', params.actor);
-    if (params.resourceType) query.append('resource_type', params.resourceType);
+    if (params.staffId) query.append('staff_id', params.staffId);
+    if (params.resource) query.append('resource', params.resource);
+    if (params.resourceId) query.append('resource_id', params.resourceId);
     if (params.page) query.append('page', String(params.page));
     if (params.limit) query.append('limit', String(params.limit));
 
     const endpoint = `/admin/audit-log${query.toString() ? '?' + query.toString() : ''}`;
     const res = await api.get(endpoint);
+    return res.data;
+  }
+
+  /** Audit entries about one resource (e.g. resource "user" + the user's id). */
+  async getResourceAuditLog(params: { resource: string; resourceId: string; page?: number; limit?: number }) {
+    const query = new URLSearchParams({ resource: params.resource, resource_id: params.resourceId });
+    if (params.page) query.append('page', String(params.page));
+    if (params.limit) query.append('limit', String(params.limit));
+    const res = await api.get(`/admin/audit-log?${query.toString()}`);
     return res.data;
   }
 

@@ -12,9 +12,14 @@ import { formatCurrencyByLocale } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { AdminBalanceChangeRequest, AdminUpdateBankingRequest } from '@/services/admin.service';
 import { useI18n } from '@/i18n/I18nProvider';
+import { ReprovisionFiatPanel } from './ReprovisionFiatPanel';
+
+export type UserDetailTab = 'profile' | 'wallets' | 'transactions' | 'limits';
 
 interface UserDetailModalProps {
   selectedUserId: string | null;
+  /** Tab shown when the modal opens. */
+  initialTab?: UserDetailTab;
   userDetailQuery: any;
   userTxQuery: any;
   userLimitsQuery: any;
@@ -41,6 +46,7 @@ interface UserDetailModalProps {
 
 export function UserDetailModal({
   selectedUserId,
+  initialTab = 'profile',
   userDetailQuery,
   userTxQuery,
   userLimitsQuery,
@@ -66,7 +72,7 @@ export function UserDetailModal({
 }: UserDetailModalProps) {
   const { t, intlLocale } = useI18n();
   const d = t.users.detail;
-  const [modalTab, setModalTab] = useState<'profile' | 'wallets' | 'transactions' | 'limits'>('profile');
+  const [modalTab, setModalTab] = useState<UserDetailTab>(initialTab);
   const [txPage, setTxPage] = useState(1);
 
   // Confirmation Modal State
@@ -424,6 +430,9 @@ export function UserDetailModal({
               {/* SUB-TAB 2: WALLETS & LEDGER ACCOUNTS */}
               {modalTab === 'wallets' && (
                 <div className="space-y-4">
+                  {selectedUserId && (
+                    <ReprovisionFiatPanel userId={selectedUserId} kycApproved={kycStatus === 'approved'} />
+                  )}
                   <div className="flex items-center justify-between">
                     <span className="text-[9px] text-slate-500 font-bold uppercase tracking-wider block font-mono">
                       {d.ledgerTitle}

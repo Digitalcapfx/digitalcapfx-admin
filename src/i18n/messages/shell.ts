@@ -9,6 +9,7 @@ export const shell = defineMessages({
         "Console back-office interne de DigitalCap FX : audit des transactions, suivi de la liquidité, gestion des accès du personnel et reporting de conformité BCEAO/COBAC.",
     },
     nav: {
+      queue: 'File de travail',
       overview: "Vue d'ensemble",
       kyc: 'Centre KYC',
       users: 'Utilisateurs',
@@ -87,6 +88,7 @@ export const shell = defineMessages({
         'Internal back-office operations console for DigitalCap FX. Features transaction auditing, liquidity monitoring, staff RBAC management, and BCEAO/COBAC compliance reporting.',
     },
     nav: {
+      queue: 'Work queue',
       overview: 'Overview',
       kyc: 'KYC Hub',
       users: 'Users Directory',
