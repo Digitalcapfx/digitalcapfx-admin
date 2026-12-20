@@ -179,6 +179,12 @@ export class AdminService {
     return res.data;
   }
 
+  /** Re-runs fiat account provisioning (Nomba NGN, Nilos EUR/GBP/USD). Idempotent. */
+  async reprovisionFiat(id: string) {
+    const res = await api.post(`/admin/users/${id}/reprovision-fiat`, {});
+    return res.data;
+  }
+
   async resetUserKYC(id: string) {
     const res = await api.post(`/admin/users/${id}/kyc/reset`);
     return res.data;

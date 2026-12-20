@@ -12,6 +12,7 @@ import { formatCurrencyByLocale } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { AdminBalanceChangeRequest, AdminUpdateBankingRequest } from '@/services/admin.service';
 import { useI18n } from '@/i18n/I18nProvider';
+import { ReprovisionFiatPanel } from './ReprovisionFiatPanel';
 
 interface UserDetailModalProps {
   selectedUserId: string | null;
@@ -424,6 +425,9 @@ export function UserDetailModal({
               {/* SUB-TAB 2: WALLETS & LEDGER ACCOUNTS */}
               {modalTab === 'wallets' && (
                 <div className="space-y-4">
+                  {selectedUserId && (
+                    <ReprovisionFiatPanel userId={selectedUserId} kycApproved={kycStatus === 'approved'} />
+                  )}
                   <div className="flex items-center justify-between">
                     <span className="text-[9px] text-slate-500 font-bold uppercase tracking-wider block font-mono">
                       {d.ledgerTitle}
