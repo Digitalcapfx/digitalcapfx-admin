@@ -73,12 +73,15 @@ export interface AdminAccountStatusRequest {
   enabled: boolean;
 }
 
+/**
+ * GET /admin/reconciliation/nomba, as the app receives it: the axios layer
+ * camelCases the backend's nomba_wallet_balance / ledger_total_ngn.
+ */
 export interface NombaReconciliationResponse {
-  merchant_balance?: number;
-  total_customer_ledger_balance?: number;
+  currency?: string;
+  nombaWalletBalance?: number;
+  ledgerTotalNgn?: number;
   difference?: number;
-  status?: string;
-  [key: string]: any;
 }
 
 export class AdminService {

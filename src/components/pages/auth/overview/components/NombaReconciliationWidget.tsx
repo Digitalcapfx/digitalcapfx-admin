@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { adminService } from '@/services/admin.service';
+import { adminService, type NombaReconciliationResponse } from '@/services/admin.service';
 import { formatCurrencyByLocale } from '@/lib/utils';
 import { ShieldCheck, AlertTriangle, RefreshCw, Landmark } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -14,13 +14,21 @@ export function NombaReconciliationWidget() {
     queryKey: ['nombaReconciliation'],
     queryFn: () => adminService.getNombaReconciliation(),
     refetchInterval: 30000, // auto-refresh every 30 seconds
+    retry: 1,
   });
 
-  const rawData = reconQuery.data?.data || reconQuery.data || {};
-  const merchantBal = rawData.merchant_balance ?? rawData.merchantBalance ?? 0;
-  const ledgerBal = rawData.total_customer_ledger_balance ?? rawData.totalCustomerLedgerBalance ?? 0;
-  const difference = rawData.difference ?? (merchantBal - ledgerBal);
-  const isHealthy = difference === 0;
+  const rawData: NombaReconciliationResponse = reconQuery.data?.data ?? reconQuery.data ?? {};
+  const currency = rawData.currency || 'NGN';
+  const merchantBal = Number(rawData.nombaWalletBalance ?? 0);
+  const ledgerBal = Number(rawData.ledgerTotalNgn ?? 0);
+  const difference = Number(rawData.difference ?? merchantBal - ledgerBal);
+  // Balances are floats: treat sub-kobo noise as balanced.
+  const isHealthy = Math.abs(difference) < 0.01;
+
+  // The backend answers 503 "nomba not configured" when its credentials are missing.
+  const errorMessage = (reconQuery.error as { response?: { data?: { error?: { message?: string } } } } | null)
+    ?.response?.data?.error?.message;
+  const notConfigured = /not configured/i.test(errorMessage || '');
 
   return (
     <div className="bg-[#0C1224] border border-[#131B30] rounded-3xl p-5 shadow-xl space-y-4 text-left font-sans select-none">
@@ -59,7 +67,7 @@ export function NombaReconciliationWidget() {
         </div>
       ) : reconQuery.isError ? (
         <div className="py-4 text-center text-xs text-rose-400 font-semibold bg-rose-500/5 rounded-2xl border border-rose-500/10 p-3">
-          {n.error}
+          {notConfigured ? n.notConfigured : n.error}
         </div>
       ) : (
         <div className="space-y-3">
@@ -88,14 +96,14 @@ export function NombaReconciliationWidget() {
             <div className="p-3 bg-black/20 border border-white/5 rounded-xl">
               <span className="text-[9px] text-slate-400 font-bold uppercase block font-mono">{n.parentBalance}</span>
               <span className="font-mono text-xs font-bold text-white block mt-0.5">
-                {formatCurrencyByLocale(merchantBal, 'NGN')}
+                {formatCurrencyByLocale(merchantBal, currency)}
               </span>
             </div>
 
             <div className="p-3 bg-black/20 border border-white/5 rounded-xl">
               <span className="text-[9px] text-slate-400 font-bold uppercase block font-mono">{n.customerLedger}</span>
               <span className="font-mono text-xs font-bold text-slate-200 block mt-0.5">
-                {formatCurrencyByLocale(ledgerBal, 'NGN')}
+                {formatCurrencyByLocale(ledgerBal, currency)}
               </span>
             </div>
 
@@ -105,7 +113,7 @@ export function NombaReconciliationWidget() {
                 "font-mono text-xs font-bold block mt-0.5",
                 isHealthy ? "text-emerald-400" : "text-rose-400"
               )}>
-                {formatCurrencyByLocale(difference, 'NGN')}
+                {formatCurrencyByLocale(difference, currency)}
               </span>
             </div>
           </div>
