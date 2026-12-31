@@ -54,6 +54,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           router.replace('/setup-2fa');
           return 'totp';
         }
+        // Signed in, but this role may not view the dashboard (e.g. compliance,
+        // support): a permission refusal still proves the session is valid.
+        if ((e as any)?.response?.status === 403) {
+          setIsLoggedIn(true);
+          return true;
+        }
         logout();
       }
       return false;
